@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Strict schema validation for GuestbookNote (matches firebase-blueprint.json)
+    function isValidGuestbookNote(data) {
+      return data.keys().hasAll(['authorName', 'message', 'authorUid', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['authorName', 'message', 'authorUid', 'visibility', 'createdAt'])
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 50
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 200
+        && data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorUid == request.auth.uid
+        && data.visibility is string
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // Your Words Guestbook Notes collection
+    match /guestbook_notes/{noteId} {
+      allow get: if isSignedIn() && isValidId(noteId) && existing().visibility == 'public';
+      allow list: if isSignedIn() && existing().visibility == 'public';
+      allow create: if isSignedIn() && isValidId(noteId) && isValidGuestbookNote(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

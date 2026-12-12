@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "GuestbookNote": {
+      "title": "GuestbookNote",
+      "description": "A visitor sticky note posted to the Your Words guestbook book on the shelf.",
+      "type": "object",
+      "properties": {
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Display name written by the visitor on the sticky note."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Short guestbook message capped at 200 characters."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Anonymous Auth UID of the visitor who created the note."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Visibility state required for public guestbook listing."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the sticky note was created."
+        }
+      },
+      "required": ["authorName", "message", "authorUid", "visibility", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/guestbook_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/GuestbookNote" },
+      "description": "Collection of public visitor sticky notes for the Your Words book."
+    }
+  }
+}

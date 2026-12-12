@@ -439,3 +439,79 @@ export const BookBookmarkIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' })
     <path d="M12 2v7l2.5-1.5L17 9V2" />
   </svg>
 );
+
+export const QuillFeatherIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+    <line x1="16" y1="8" x2="2" y2="22" />
+    <line x1="17.5" y1="15" x2="9" y2="15" />
+  </svg>
+);
+
+export const SparkleSigilIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="m12 3-1.8 5.2L5 10l5.2 1.8L12 17l1.8-5.2L19 10l-5.2-1.8Z" />
+    <path d="M5 19h.01" />
+    <path d="M19 5h.01" />
+  </svg>
+);
+
+export const PlusSparkIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M12 5v14" />
+    <path d="M5 12h14" />
+  </svg>
+);
+
+export const AgedInkSwoosh: React.FC<IconProps> = ({ className = 'w-full h-3' }) => (
+  <svg
+    viewBox="0 0 360 18"
+    fill="none"
+    preserveAspectRatio="none"
+    className={className}
+    aria-hidden="true"
+  >
+    <path
+      d="M4 12.5C82 5 196 3 356 9.5"
+      stroke="#8B5A2B"
+      strokeWidth="3.5"
+      strokeLinecap="round"
+      opacity="0.82"
+    />
+    <path
+      d="M36 15.5C120 11 226 10 326 13.5"
+      stroke="#C2914B"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      opacity="0.7"
+    />
+  </svg>
+);
+

@@ -9,6 +9,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { BookId, BookshelfStage } from './components/BookshelfStage';
+import { DiaryEntry, DiaryPage } from './components/DiaryPage';
 import { NotebookPageShell, TurningLeafState } from './components/NotebookPageShell';
 import { NotebookTabItem, NotebookTabs } from './components/NotebookTabs';
 import { StickyNoteComposerModal } from './components/StickyNoteComposerModal';
@@ -49,11 +50,18 @@ export default function App() {
   const [loadingNotes, setLoadingNotes] = useState<boolean>(true);
   const [fatalFirestoreError, setFatalFirestoreError] = useState<Error | null>(null);
 
+  // Magic Diary AI Chatbot state
+  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>([
+    { id: 1, question: '', answer: '' },
+  ]);
+  const [diaryAskingPage, setDiaryAskingPage] = useState<number | null>(null);
+
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const flipTimerRef = useRef<number | null>(null);
   const stageTimersRef = useRef<number[]>([]);
   const flipSeqRef = useRef<number>(0);
+  const goToPageRef = useRef<(targetPage: number, overrideMaxPages?: number) => void>(() => {});
 
   if (fatalFirestoreError) {
     throw fatalFirestoreError;
@@ -145,9 +153,14 @@ export default function App() {
   }, [activeBook, bookStage, authReady, anonUser]);
 
   const yourWordsTotalPages = Math.max(1, Math.ceil(guestbookNotes.length / NOTES_PER_PAGE));
-  const totalPages = activeBook === 'portfolio' ? PORTFOLIO_TOTAL_PAGES : yourWordsTotalPages;
+  const totalPages =
+    activeBook === 'portfolio'
+      ? PORTFOLIO_TOTAL_PAGES
+      : activeBook === 'your-words'
+        ? yourWordsTotalPages
+        : diaryEntries.length;
 
-  // Clamp currentPage if notes were deleted and totalPages shrank
+  // Clamp currentPage if totalPages shrinks
   useEffect(() => {
     if (currentPage > totalPages) {
       setCurrentPage(totalPages);
@@ -162,6 +175,19 @@ export default function App() {
         shortTitle: p.shortTitle,
       }));
     }
+    if (activeBook === 'diary') {
+      return diaryEntries.map((entry, idx) => {
+        const id = idx + 1;
+        const padded = String(id).padStart(2, '0');
+        return {
+          id,
+          tabLabel: `${padded} • Leaf ${id}`,
+          shortTitle: entry.question.trim()
+            ? `Leaf ${id}: ${entry.question.trim().slice(0, 26)}`
+            : `Enchanted Leaf ${id}`,
+        };
+      });
+    }
     return Array.from({ length: yourWordsTotalPages }, (_, idx) => {
       const id = idx + 1;
       const padded = String(id).padStart(2, '0');
@@ -171,7 +197,7 @@ export default function App() {
         shortTitle: `Reader Notes — Page ${id}`,
       };
     });
-  }, [activeBook, yourWordsTotalPages]);
+  }, [activeBook, diaryEntries, yourWordsTotalPages]);
 
   const handleRetryAnonAuth = useCallback(async () => {
     setAuthErrorCode(null);
@@ -235,6 +261,97 @@ export default function App() {
     setBookStage('shelf');
   }, [clearStageTimers]);
 
+  const handleAskDiary = useCallback(
+    async (pageNum: number, rawQuestion: string) => {
+      const question = rawQuestion.trim();
+      if (!question || diaryAskingPage !== null) return;
+
+      const priorHistory = diaryEntries
+        .slice(0, pageNum - 1)
+        .filter((e) => e.question.trim() && e.answer.trim())
+        .slice(-4)
+        .flatMap((e) => [
+          { role: 'user' as const, text: e.question.trim() },
+          { role: 'model' as const, text: e.answer.trim() },
+        ]);
+
+      setDiaryAskingPage(pageNum);
+      setDiaryEntries((prev) =>
+        prev.map((entry, idx) =>
+          idx === pageNum - 1 ? { ...entry, question, error: null } : entry
+        )
+      );
+
+      try {
+        const res = await fetch('/api/diary-chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question, history: priorHistory }),
+        });
+
+        let payload: { answer?: string; error?: string } = {};
+        try {
+          payload = (await res.json()) as { answer?: string; error?: string };
+        } catch {
+          payload = {};
+        }
+
+        if (!res.ok || !payload.answer) {
+          const message =
+            payload.error ||
+            'The diary could not answer right now. Please try dipping your quill again.';
+          setDiaryEntries((prev) =>
+            prev.map((entry, idx) =>
+              idx === pageNum - 1 ? { ...entry, error: message } : entry
+            )
+          );
+          return;
+        }
+
+        setDiaryEntries((prev) =>
+          prev.map((entry, idx) =>
+            idx === pageNum - 1
+              ? { ...entry, question, answer: payload.answer ?? '', error: null }
+              : entry
+          )
+        );
+      } catch {
+        setDiaryEntries((prev) =>
+          prev.map((entry, idx) =>
+            idx === pageNum - 1
+              ? {
+                  ...entry,
+                  error: 'Connection to the diary ink faded. Please check your network and retry.',
+                }
+              : entry
+          )
+        );
+      } finally {
+        setDiaryAskingPage(null);
+      }
+    },
+    [diaryAskingPage, diaryEntries]
+  );
+
+  const handleAddDiaryPage = useCallback(() => {
+    if (diaryAskingPage !== null) return;
+    const lastIdx = diaryEntries.length - 1;
+    const lastEntry = diaryEntries[lastIdx];
+    if (lastEntry && !lastEntry.question.trim() && !lastEntry.answer.trim()) {
+      if (currentPage !== diaryEntries.length) {
+        goToPageRef.current(diaryEntries.length, diaryEntries.length);
+      }
+      return;
+    }
+
+    const nextId = (diaryEntries[lastIdx]?.id ?? 0) + 1;
+    const nextTotal = diaryEntries.length + 1;
+    setDiaryEntries((prev) => [...prev, { id: nextId, question: '', answer: '' }]);
+    window.setTimeout(() => {
+      goToPageRef.current(nextTotal, nextTotal);
+    }, 0);
+  }, [currentPage, diaryAskingPage, diaryEntries]);
+
   const renderPageContent = useCallback(
     (pageNum: number, jumpFn: (target: number) => void) => {
       if (activeBook === 'your-words') {
@@ -250,6 +367,24 @@ export default function App() {
             authErrorCode={authErrorCode}
             onRetryAuth={handleRetryAnonAuth}
             onOpenPen={() => setComposerOpen(true)}
+          />
+        );
+      }
+
+      if (activeBook === 'diary') {
+        const entry = diaryEntries[pageNum - 1] ?? diaryEntries[0] ?? {
+          id: 1,
+          question: '',
+          answer: '',
+        };
+        return (
+          <DiaryPage
+            pageNumber={pageNum}
+            totalPages={diaryEntries.length}
+            entry={entry}
+            isAsking={diaryAskingPage === pageNum}
+            onAskQuestion={handleAskDiary}
+            onAddFreshPage={handleAddDiaryPage}
           />
         );
       }
@@ -276,7 +411,11 @@ export default function App() {
     [
       activeBook,
       authErrorCode,
+      diaryAskingPage,
+      diaryEntries,
       guestbookNotes,
+      handleAddDiaryPage,
+      handleAskDiary,
       handleRetryAnonAuth,
       loadingNotes,
       showToast,
@@ -338,6 +477,8 @@ export default function App() {
     },
     [bookStage, currentPage, renderPageContent, totalPages]
   );
+
+  goToPageRef.current = goToPage;
 
   useEffect(() => {
     return () => {
@@ -435,6 +576,7 @@ export default function App() {
         pullingBook={bookStage === 'pulling' ? activeBook : null}
         onPickPortfolio={() => handlePickBook('portfolio')}
         onPickYourWords={() => handlePickBook('your-words')}
+        onPickDiary={() => handlePickBook('diary')}
       />
     );
   }
@@ -451,11 +593,13 @@ export default function App() {
         }`}
       >
         <TopBar
+          bookType={activeBook}
           onSelectPageOne={() => goToPage(1)}
           onBackToShelf={handleBackToShelf}
           onOpenPenComposer={
             activeBook === 'your-words' ? () => setComposerOpen(true) : undefined
           }
+          onAddDiaryPage={activeBook === 'diary' ? handleAddDiaryPage : undefined}
         />
       </div>
 
@@ -468,6 +612,7 @@ export default function App() {
         <NotebookTabs
           currentPage={currentPage}
           tabs={activeTabs}
+          bookType={activeBook}
           onSelectPage={(p) => goToPage(p)}
           variant="mobile"
         />
@@ -506,6 +651,7 @@ export default function App() {
           <NotebookTabs
             currentPage={currentPage}
             tabs={activeTabs}
+            bookType={activeBook}
             onSelectPage={(p) => goToPage(p)}
             variant="desktop"
           />

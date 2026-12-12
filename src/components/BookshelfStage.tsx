@@ -38,7 +38,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFFDF5]/85 border border-[#7DD3FC]/70 shadow-sm">
           <FountainPenIcon className="w-3.5 h-3.5 text-[#0284C7]" />
           <span className="font-mono-stamp text-xs font-bold text-[#0F172A] tracking-tight">
-            hashmer.dev
+            Abdullah loves zara
           </span>
         </div>
       </div>

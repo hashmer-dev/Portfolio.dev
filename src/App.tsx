@@ -585,7 +585,7 @@ export default function App() {
   const isOpeningCover = bookStage === 'opening';
 
   return (
-    <div className="desk-backdrop flex flex-col items-center h-[100dvh] overflow-y-hidden overflow-x-clip lg:h-auto lg:min-h-screen lg:overflow-visible pt-2 pb-3 sm:py-8 pl-2 pr-3 sm:px-6">
+    <div className="desk-backdrop flex flex-col items-center h-[100dvh] overflow-y-hidden overflow-x-clip lg:h-auto lg:min-h-screen lg:overflow-visible pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] sm:py-8 pl-2 pr-3 sm:px-6">
       {/* Floating Top Header Bar */}
       <div
         className={`w-full flex justify-center transition-opacity duration-500 ${
@@ -620,7 +620,7 @@ export default function App() {
 
       {/* Main Notebook Flipbook Workspace */}
       <main
-        className={`w-full max-w-[1090px] mx-auto flex-1 min-h-0 lg:flex-initial flex items-stretch lg:items-start justify-center pb-1.5 sm:pb-0 ${
+        className={`w-full max-w-[1090px] mx-auto flex-1 min-h-0 lg:flex-initial flex items-stretch lg:items-start justify-center pb-2 sm:pb-0 ${
           isOpeningCover ? 'animate-notebook-reveal' : ''
         }`}
         onTouchStart={handleTouchStart}
@@ -680,7 +680,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed bottom-5 right-5 z-[60] inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-[#0284C7] text-white text-xs sm:text-sm font-semibold shadow-[0_12px_30px_-8px_rgba(2,132,199,0.5)] border border-[#7DD3FC]"
+          className="no-print fixed bottom-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] right-5 z-[60] inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-[#0284C7] text-white text-xs sm:text-sm font-semibold shadow-[0_12px_30px_-8px_rgba(2,132,199,0.5)] border border-[#7DD3FC]"
         >
           <CheckIcon className="w-4 h-4 shrink-0" />
           <span>{toastMessage}</span>

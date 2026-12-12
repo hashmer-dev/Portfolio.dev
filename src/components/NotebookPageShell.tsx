@@ -59,7 +59,7 @@ const FlipbookFooter: React.FC<{
 
   if (isDiary) {
     return (
-      <footer className="no-print mt-3 sm:mt-7 pt-2.5 sm:pt-4 border-t border-dashed border-[#8B5A2B]/45 flex items-center justify-between gap-2 sm:gap-4 relative z-10 shrink-0">
+      <footer className="no-print mt-2 sm:mt-7 pt-2 sm:pt-4 border-t border-dashed border-[#8B5A2B]/45 flex items-center justify-between gap-2 sm:gap-4 relative z-10 shrink-0">
         {/* Left: Previous Page */}
         <button
           type="button"

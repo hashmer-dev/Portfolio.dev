@@ -14,6 +14,7 @@ import { NotebookPageShell, TurningLeafState } from './components/NotebookPageSh
 import { NotebookTabItem, NotebookTabs } from './components/NotebookTabs';
 import { StickyNoteComposerModal } from './components/StickyNoteComposerModal';
 import { TopBar } from './components/TopBar';
+import { WorldTimePage } from './components/WorldTimePage';
 import { GuestbookNoteItem, YourWordsPage } from './components/YourWordsPage';
 import { CheckIcon } from './components/Icons';
 import { Page01Intro } from './components/pages/Page01Intro';
@@ -24,6 +25,7 @@ import { Page05Interests } from './components/pages/Page05Interests';
 import { Page06Education } from './components/pages/Page06Education';
 import { Page07Contact } from './components/pages/Page07Contact';
 import { PAGES_META } from './data/portfolioData';
+import { WORLD_COUNTRIES } from './data/worldTimeData';
 import { auth, db, ensureAnonymousUser, handleFirestoreError, OperationType } from './lib/firebase';
 
 type BookStage = 'shelf' | 'pulling' | 'opening' | 'open';
@@ -158,7 +160,9 @@ export default function App() {
       ? PORTFOLIO_TOTAL_PAGES
       : activeBook === 'your-words'
         ? yourWordsTotalPages
-        : diaryEntries.length;
+        : activeBook === 'world-time'
+          ? WORLD_COUNTRIES.length
+          : diaryEntries.length;
 
   // Clamp currentPage if totalPages shrinks
   useEffect(() => {
@@ -173,6 +177,13 @@ export default function App() {
         id: p.id,
         tabLabel: p.tabLabel,
         shortTitle: p.shortTitle,
+      }));
+    }
+    if (activeBook === 'world-time') {
+      return WORLD_COUNTRIES.map((country, idx) => ({
+        id: idx + 1,
+        tabLabel: country.tabLabel,
+        shortTitle: `${country.name} — ${country.capital}`,
       }));
     }
     if (activeBook === 'diary') {
@@ -389,6 +400,17 @@ export default function App() {
         );
       }
 
+      if (activeBook === 'world-time') {
+        const country = WORLD_COUNTRIES[pageNum - 1] ?? WORLD_COUNTRIES[0];
+        return (
+          <WorldTimePage
+            pageNumber={pageNum}
+            totalPages={WORLD_COUNTRIES.length}
+            country={country}
+          />
+        );
+      }
+
       switch (pageNum) {
         case 1:
           return <Page01Intro onStartFlipping={() => jumpFn(2)} />;
@@ -577,6 +599,7 @@ export default function App() {
         onPickPortfolio={() => handlePickBook('portfolio')}
         onPickYourWords={() => handlePickBook('your-words')}
         onPickDiary={() => handlePickBook('diary')}
+        onPickWorldTime={() => handlePickBook('world-time')}
       />
     );
   }

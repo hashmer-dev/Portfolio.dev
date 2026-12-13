@@ -9,6 +9,7 @@ import {
   QuillFeatherIcon,
   RotateBackIcon,
   SparkleSigilIcon,
+  WorldPinIcon,
 } from './Icons';
 
 export interface TurningLeafState {
@@ -277,6 +278,7 @@ export const NotebookPageShell: React.FC<NotebookPageShellProps> = ({
   const paddedTotal = String(totalPages).padStart(2, '0');
   const isYourWords = bookType === 'your-words';
   const isDiary = bookType === 'diary';
+  const isWorldTime = bookType === 'world-time';
 
   return (
     <article
@@ -316,7 +318,9 @@ export const NotebookPageShell: React.FC<NotebookPageShellProps> = ({
             >
               <path
                 d="M2 5.5C9 2 22 2 29 6.5"
-                stroke={isDiary ? '#D4A359' : isYourWords ? '#D97706' : '#0284C7'}
+                stroke={
+                  isDiary ? '#D4A359' : isWorldTime ? '#0F766E' : isYourWords ? '#D97706' : '#0284C7'
+                }
                 strokeWidth="2.4"
                 strokeLinecap="round"
               />
@@ -484,9 +488,13 @@ export const NotebookPageShell: React.FC<NotebookPageShellProps> = ({
                 >
                   {isDiary
                     ? `ARCANE DIARY · LEAF ${String(turningLeaf.pageNumber).padStart(2, '0')}`
-                    : `HASHMER.DEV · ${isYourWords ? 'YOUR WORDS' : 'PORTFOLIO'} SHEET ${String(
-                        turningLeaf.pageNumber
-                      ).padStart(2, '0')}`}
+                    : `HASHMER.DEV · ${
+                        isWorldTime
+                          ? 'WORLD TIME'
+                          : isYourWords
+                            ? 'YOUR WORDS'
+                            : 'PORTFOLIO'
+                      } SHEET ${String(turningLeaf.pageNumber).padStart(2, '0')}`}
                 </span>
               </div>
             </div>
@@ -499,27 +507,37 @@ export const NotebookPageShell: React.FC<NotebookPageShellProps> = ({
             aria-hidden="true"
             className="animate-cover-open flip-leaf-3d absolute inset-0 z-35 pointer-events-none"
           >
-            {/* Front Face: Portfolio, Your Words, or Magic Diary Hardcover */}
+            {/* Front Face: Portfolio, Your Words, Magic Diary, or World Time Hardcover */}
             <div
               className={`flip-leaf-face absolute inset-0 rounded-r-[20px] border-2 overflow-hidden flex flex-col justify-between p-6 sm:p-10 ${
                 isDiary
                   ? 'bg-gradient-to-br from-[#EFE0C2] via-[#E3C89A] to-[#CEA971] border-[#7C4D25] shadow-[18px_14px_42px_-8px_rgba(72,42,16,0.42)]'
-                  : isYourWords
-                    ? 'bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE] to-[#BAE6FD]/85 border-[#0284C7]/60 shadow-[18px_14px_42px_-8px_rgba(2,132,199,0.34)]'
-                    : 'bg-gradient-to-br from-[#FFFDF5] via-[#FEF9C3] to-[#FEF08A]/85 border-[#7DD3FC] shadow-[18px_14px_42px_-8px_rgba(2,132,199,0.34)]'
+                  : isWorldTime
+                    ? 'bg-gradient-to-br from-[#F0FDFA] via-[#CCFBF1] to-[#BAE6FD]/85 border-[#0D9488] shadow-[18px_14px_42px_-8px_rgba(13,148,136,0.34)]'
+                    : isYourWords
+                      ? 'bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE] to-[#BAE6FD]/85 border-[#0284C7]/60 shadow-[18px_14px_42px_-8px_rgba(2,132,199,0.34)]'
+                      : 'bg-gradient-to-br from-[#FFFDF5] via-[#FEF9C3] to-[#FEF08A]/85 border-[#7DD3FC] shadow-[18px_14px_42px_-8px_rgba(2,132,199,0.34)]'
               }`}
             >
               <div className="paper-grain-overlay" />
               <div className="flex items-center justify-between relative z-10">
                 <span
                   className={`font-mono-stamp text-xs font-bold tracking-widest uppercase ${
-                    isDiary ? 'text-[#6B3A1B]' : 'text-[#0284C7]'
+                    isDiary ? 'text-[#6B3A1B]' : isWorldTime ? 'text-[#0F766E]' : 'text-[#0284C7]'
                   }`}
                 >
-                  {isDiary ? 'ARCANE EDITION' : isYourWords ? 'GUESTBOOK' : 'EDITION 2026'}
+                  {isDiary
+                    ? 'ARCANE EDITION'
+                    : isWorldTime
+                      ? 'TRAVEL ATLAS'
+                      : isYourWords
+                        ? 'GUESTBOOK'
+                        : 'EDITION 2026'}
                 </span>
                 {isDiary ? (
                   <SparkleSigilIcon className="w-5 h-5 text-[#6B3A1B]" />
+                ) : isWorldTime ? (
+                  <WorldPinIcon className="w-5 h-5 text-[#0F766E]" />
                 ) : (
                   <FountainPenIcon className="w-5 h-5 text-[#0284C7]" />
                 )}
@@ -529,17 +547,25 @@ export const NotebookPageShell: React.FC<NotebookPageShellProps> = ({
                 className={`my-auto mx-auto w-full max-w-md rounded-2xl px-6 py-8 sm:py-12 text-center relative z-10 ${
                   isDiary
                     ? 'bg-[#F6EAD2]/92 border border-dashed border-[#8B5A2B] shadow-[0_10px_28px_-10px_rgba(72,42,16,0.32)]'
-                    : isYourWords
-                      ? 'bg-[#FEF9C3] border border-[#7DD3FC] shadow-[0_10px_28px_-10px_rgba(2,132,199,0.22)]'
-                      : 'bg-[#FFFDF5]/95 border border-[#7DD3FC] shadow-[0_10px_28px_-10px_rgba(2,132,199,0.22)]'
+                    : isWorldTime
+                      ? 'bg-[#FFFDF5]/95 border border-[#5EEAD4] shadow-[0_10px_28px_-10px_rgba(13,148,136,0.22)]'
+                      : isYourWords
+                        ? 'bg-[#FEF9C3] border border-[#7DD3FC] shadow-[0_10px_28px_-10px_rgba(2,132,199,0.22)]'
+                        : 'bg-[#FFFDF5]/95 border border-[#7DD3FC] shadow-[0_10px_28px_-10px_rgba(2,132,199,0.22)]'
                 }`}
               >
                 <p
                   className={`font-mono-stamp text-[11px] font-semibold tracking-widest uppercase mb-2 ${
-                    isDiary ? 'text-[#7C4D25]' : 'text-[#64748B]'
+                    isDiary ? 'text-[#7C4D25]' : isWorldTime ? 'text-[#0F766E]' : 'text-[#64748B]'
                   }`}
                 >
-                  {isDiary ? 'Ask in Ink' : isYourWords ? 'Reader Notes' : 'Bullet Journal'}
+                  {isDiary
+                    ? 'Ask in Ink'
+                    : isWorldTime
+                      ? '8 Countries'
+                      : isYourWords
+                        ? 'Reader Notes'
+                        : 'Bullet Journal'}
                 </p>
                 <p
                   className={`${
@@ -548,7 +574,13 @@ export const NotebookPageShell: React.FC<NotebookPageShellProps> = ({
                       : 'text-4xl sm:text-5xl font-extrabold tracking-tight text-[#0F172A]'
                   } leading-none`}
                 >
-                  {isDiary ? 'Magic Diary' : isYourWords ? 'Your Words' : 'Portfolio'}
+                  {isDiary
+                    ? 'Magic Diary'
+                    : isWorldTime
+                      ? 'World Time'
+                      : isYourWords
+                        ? 'Your Words'
+                        : 'Portfolio'}
                 </p>
                 <div className="mt-3 mx-auto max-w-[200px]">
                   {isDiary ? (
@@ -561,27 +593,35 @@ export const NotebookPageShell: React.FC<NotebookPageShellProps> = ({
 
               <div
                 className={`text-center space-y-1 border-t border-dashed pt-4 relative z-10 ${
-                  isDiary ? 'border-[#8B5A2B]/55' : 'border-[#7DD3FC]/70'
+                  isDiary
+                    ? 'border-[#8B5A2B]/55'
+                    : isWorldTime
+                      ? 'border-[#5EEAD4]'
+                      : 'border-[#7DD3FC]/70'
                 }`}
               >
                 <p className={`text-sm sm:text-base font-bold ${isDiary ? 'text-[#3B1E0C]' : 'text-[#0F172A]'}`}>
                   {isDiary
                     ? 'Ancient Ink & Whispers'
-                    : isYourWords
-                      ? 'Sticky Notes Guestbook'
-                      : 'Muhammad Abdullah Hashmi'}
+                    : isWorldTime
+                      ? 'Live Capital Clocks & Facts'
+                      : isYourWords
+                        ? 'Sticky Notes Guestbook'
+                        : 'Muhammad Abdullah Hashmi'}
                 </p>
                 <p
                   className={`font-mono-stamp text-xs font-semibold inline-flex items-center gap-1.5 ${
-                    isDiary ? 'text-[#6B3A1B]' : 'text-[#0284C7]'
+                    isDiary ? 'text-[#6B3A1B]' : isWorldTime ? 'text-[#0F766E]' : 'text-[#0284C7]'
                   }`}
                 >
                   {isDiary && <QuillFeatherIcon className="w-3.5 h-3.5" />}
                   {isDiary
                     ? 'Faded Parchment AI'
-                    : isYourWords
-                      ? 'Max 200 characters per note'
-                      : 'hashmer.dev'}
+                    : isWorldTime
+                      ? 'Places I Want to Explore'
+                      : isYourWords
+                        ? 'Max 200 characters per note'
+                        : 'hashmer.dev'}
                 </p>
               </div>
             </div>
@@ -596,27 +636,31 @@ export const NotebookPageShell: React.FC<NotebookPageShellProps> = ({
               style={{
                 background: isDiary
                   ? 'linear-gradient(135deg, #E2C799 0%, #EFE0C2 55%, #D7B47B 100%)'
-                  : 'linear-gradient(135deg, #E0F2FE 0%, #F0F9FF 55%, #FEF9C3 100%)',
+                  : isWorldTime
+                    ? 'linear-gradient(135deg, #CCFBF1 0%, #F0FDFA 55%, #E0F2FE 100%)'
+                    : 'linear-gradient(135deg, #E0F2FE 0%, #F0F9FF 55%, #FEF9C3 100%)',
               }}
             >
               <div className="paper-grain-overlay" />
               <span
                 className={`font-mono-stamp text-xs ${
-                  isDiary ? 'text-[#6B3A1B]/85' : 'text-[#0284C7]/80'
+                  isDiary ? 'text-[#6B3A1B]/85' : isWorldTime ? 'text-[#0F766E]/85' : 'text-[#0284C7]/80'
                 }`}
               >
                 EX LIBRIS · HASHMER.DEV
               </span>
               <p
                 className={`font-handwritten text-2xl sm:text-3xl -rotate-2 self-center ${
-                  isDiary ? 'text-[#5C3419]' : 'text-[#0284C7]/90'
+                  isDiary ? 'text-[#5C3419]' : isWorldTime ? 'text-[#0F766E]' : 'text-[#0284C7]/90'
                 }`}
               >
                 {isDiary
                   ? 'Write a question, watch the ink reply'
-                  : isYourWords
-                    ? 'Your thoughts, pinned in ink'
-                    : 'Crafted with care in Lahore'}
+                  : isWorldTime
+                    ? 'Around the world in 8 destinations'
+                    : isYourWords
+                      ? 'Your thoughts, pinned in ink'
+                      : 'Crafted with care in Lahore'}
               </p>
               <span className={`font-mono-stamp text-[11px] ${isDiary ? 'text-[#7C5B3E]' : 'text-[#64748B]'}`}>
                 {paddedTotal} {totalPages === 1 ? (isDiary ? 'LEAF' : 'PAGE') : isDiary ? 'LEAVES' : 'PAGES'}

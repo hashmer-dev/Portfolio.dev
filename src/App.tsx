@@ -12,6 +12,7 @@ import { BookId, BookshelfStage } from './components/BookshelfStage';
 import { DiaryEntry, DiaryPage } from './components/DiaryPage';
 import { NotebookPageShell, TurningLeafState } from './components/NotebookPageShell';
 import { NotebookTabItem, NotebookTabs } from './components/NotebookTabs';
+import { ProjectScrollView } from './components/ProjectScrollView';
 import { StickyNoteComposerModal } from './components/StickyNoteComposerModal';
 import { TopBar } from './components/TopBar';
 import { WorldTimePage } from './components/WorldTimePage';
@@ -35,6 +36,8 @@ const NOTES_PER_PAGE = 4;
 const FLIP_DURATION_MS = 1050;
 const PULL_DURATION_MS = 1150;
 const COVER_OPEN_DURATION_MS = 1200;
+const SCROLL_PULL_DURATION_MS = 850;
+const SCROLL_OPEN_DURATION_MS = 2300;
 
 export default function App() {
   const [activeBook, setActiveBook] = useState<BookId>('portfolio');
@@ -57,6 +60,7 @@ export default function App() {
     { id: 1, question: '', answer: '' },
   ]);
   const [diaryAskingPage, setDiaryAskingPage] = useState<number | null>(null);
+  const [activeScrollIndex, setActiveScrollIndex] = useState<number>(0);
 
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -258,6 +262,66 @@ export default function App() {
       stageTimersRef.current.push(t1);
     },
     [bookStage, clearStageTimers]
+  );
+
+  const handlePickScroll = useCallback(
+    (scrollIdx: number) => {
+      if (bookStage !== 'shelf') return;
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      clearStageTimers();
+      setActiveBook('scrolls');
+      setActiveScrollIndex(scrollIdx);
+      setComposerOpen(false);
+      setCurrentPage(1);
+      setTurningLeaf(null);
+
+      if (prefersReducedMotion) {
+        setBookStage('open');
+        return;
+      }
+
+      setBookStage('pulling');
+
+      const t1 = window.setTimeout(() => {
+        setBookStage('opening');
+        const t2 = window.setTimeout(() => {
+          setBookStage('open');
+        }, SCROLL_OPEN_DURATION_MS);
+        stageTimersRef.current.push(t2);
+      }, SCROLL_PULL_DURATION_MS);
+
+      stageTimersRef.current.push(t1);
+    },
+    [bookStage, clearStageTimers]
+  );
+
+  const handleSelectScrollInView = useCallback(
+    (scrollIdx: number) => {
+      if (scrollIdx === activeScrollIndex) return;
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      clearStageTimers();
+      setActiveScrollIndex(scrollIdx);
+
+      if (prefersReducedMotion) {
+        setBookStage('open');
+        return;
+      }
+
+      setBookStage('opening');
+      const t = window.setTimeout(() => {
+        setBookStage('open');
+      }, SCROLL_OPEN_DURATION_MS);
+      stageTimersRef.current.push(t);
+    },
+    [activeScrollIndex, clearStageTimers]
   );
 
   const handleBackToShelf = useCallback(() => {
@@ -596,16 +660,46 @@ export default function App() {
     return (
       <BookshelfStage
         pullingBook={bookStage === 'pulling' ? activeBook : null}
+        pullingScrollIndex={
+          bookStage === 'pulling' && activeBook === 'scrolls' ? activeScrollIndex : null
+        }
         onPickPortfolio={() => handlePickBook('portfolio')}
         onPickYourWords={() => handlePickBook('your-words')}
         onPickDiary={() => handlePickBook('diary')}
         onPickWorldTime={() => handlePickBook('world-time')}
+        onPickScroll={handlePickScroll}
       />
     );
   }
 
   const displayedBasePage = turningLeaf ? turningLeaf.underlayPageNumber : currentPage;
   const isOpeningCover = bookStage === 'opening';
+
+  if (activeBook === 'scrolls') {
+    return (
+      <div className="desk-backdrop flex flex-col items-center h-[100dvh] overflow-y-hidden overflow-x-clip pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] sm:py-6 pl-2 pr-3 sm:px-6">
+        <div
+          className={`w-full flex justify-center transition-opacity duration-500 ${
+            isOpeningCover ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
+          <TopBar
+            bookType="portfolio"
+            onSelectPageOne={handleBackToShelf}
+            onBackToShelf={handleBackToShelf}
+          />
+        </div>
+
+        <main className="w-full max-w-[940px] mx-auto flex-1 min-h-0 flex flex-col pb-1 sm:pb-2">
+          <ProjectScrollView
+            activeScrollIndex={activeScrollIndex}
+            isOpeningScroll={isOpeningCover}
+            onSelectScroll={handleSelectScrollInView}
+          />
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="desk-backdrop flex flex-col items-center h-[100dvh] overflow-y-hidden overflow-x-clip lg:h-auto lg:min-h-screen lg:overflow-visible pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] sm:py-8 pl-2 pr-3 sm:px-6">

@@ -465,6 +465,193 @@
   animation: diaryInkReveal 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Library Project Scroll Pop-Up & Slow Unroll Aesthetics */
+@keyframes scrollRackPopOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+    filter: drop-shadow(0 6px 12px rgba(43, 23, 12, 0.35));
+  }
+  38% {
+    opacity: 1;
+    transform: translateY(-76px) scale(1.12);
+    filter: drop-shadow(0 20px 28px rgba(120, 74, 34, 0.38));
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(-165px) scale(1.24);
+    filter: drop-shadow(0 28px 42px rgba(92, 54, 22, 0.42));
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-210px) scale(1.28);
+    filter: drop-shadow(0 32px 48px rgba(92, 54, 22, 0.32));
+  }
+}
+
+@keyframes scrollStagePopUp {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.72);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.04);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+}
+
+@keyframes scrollSealUnfasten {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  26% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  38% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  48%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.78);
+  }
+}
+
+@keyframes scrollCylinderDissolve {
+  0%,
+  26% {
+    opacity: 1;
+    transform: translateY(-50%) scaleY(1);
+  }
+  44% {
+    opacity: 0.55;
+    transform: translateY(-50%) scaleY(0.5);
+  }
+  56%,
+  100% {
+    opacity: 0;
+    transform: translateY(-50%) scaleY(0.15);
+  }
+}
+
+@keyframes scrollRollerTopMove {
+  0%,
+  28% {
+    top: 50%;
+    transform: translateY(-100%);
+  }
+  94%,
+  100% {
+    top: 0%;
+    transform: translateY(0%);
+  }
+}
+
+@keyframes scrollRollerBottomMove {
+  0%,
+  28% {
+    bottom: 50%;
+    transform: translateY(100%);
+  }
+  94%,
+  100% {
+    bottom: 0%;
+    transform: translateY(0%);
+  }
+}
+
+@keyframes scrollParchmentUnfurl {
+  0%,
+  28% {
+    clip-path: inset(50% 0% 50% 0%);
+    opacity: 0.96;
+  }
+  94%,
+  100% {
+    clip-path: inset(0% 0% 0% 0%);
+    opacity: 1;
+  }
+}
+
+@keyframes scrollInkReveal {
+  0%,
+  36% {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  72% {
+    opacity: 0.72;
+    transform: scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-scroll-rack-popout {
+  animation: scrollRackPopOut 850ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.animate-scroll-stage-popup {
+  animation: scrollStagePopUp 2300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-scroll-seal-unfasten {
+  animation: scrollSealUnfasten 2300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-scroll-cylinder-dissolve {
+  animation: scrollCylinderDissolve 2300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-scroll-roller-top {
+  animation: scrollRollerTopMove 2300ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.animate-scroll-roller-bottom {
+  animation: scrollRollerBottomMove 2300ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.animate-scroll-parchment-unfurl {
+  animation: scrollParchmentUnfurl 2300ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  will-change: clip-path;
+}
+
+.animate-scroll-ink-reveal {
+  animation: scrollInkReveal 2300ms ease-out forwards;
+}
+
+.scroll-parchment-sheet {
+  background-color: #FAF3E6;
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(217, 179, 108, 0.14) 0%, transparent 32%),
+    radial-gradient(circle at 88% 85%, rgba(120, 74, 34, 0.1) 0%, transparent 36%),
+    radial-gradient(rgba(120, 74, 34, 0.11) 1.15px, transparent 1.15px),
+    linear-gradient(180deg, #FDF8EE 0%, #F7EBDC 50%, #F3E3CA 100%);
+  background-size: auto, auto, 24px 24px, auto;
+  background-position: 0 0, 0 0, 12px 12px, 0 0;
+  box-shadow:
+    inset 0 18px 26px -14px rgba(92, 54, 22, 0.25),
+    inset 0 -18px 26px -14px rgba(92, 54, 22, 0.25),
+    0 24px 50px -14px rgba(72, 42, 16, 0.28);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -478,7 +665,15 @@
   .animate-shelf-recede,
   .animate-cover-open,
   .animate-notebook-reveal,
-  .diary-ink-fade-in {
+  .diary-ink-fade-in,
+  .animate-scroll-rack-popout,
+  .animate-scroll-stage-popup,
+  .animate-scroll-seal-unfasten,
+  .animate-scroll-cylinder-dissolve,
+  .animate-scroll-roller-top,
+  .animate-scroll-roller-bottom,
+  .animate-scroll-parchment-unfurl,
+  .animate-scroll-ink-reveal {
     animation: none !important;
   }
   .bookmark-tab,

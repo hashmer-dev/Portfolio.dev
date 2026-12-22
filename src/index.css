@@ -652,6 +652,27 @@
     0 24px 50px -14px rgba(72, 42, 16, 0.28);
 }
 
+/* Welcome popup CTA shimmer sweep */
+@keyframes welcomeBtnShimmer {
+  0%,
+  55% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  65% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translateX(420%);
+    opacity: 0;
+  }
+}
+
+.welcome-btn-shimmer {
+  animation: welcomeBtnShimmer 3.8s ease-in-out 1.4s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -673,7 +694,8 @@
   .animate-scroll-roller-top,
   .animate-scroll-roller-bottom,
   .animate-scroll-parchment-unfurl,
-  .animate-scroll-ink-reveal {
+  .animate-scroll-ink-reveal,
+  .welcome-btn-shimmer {
     animation: none !important;
   }
   .bookmark-tab,

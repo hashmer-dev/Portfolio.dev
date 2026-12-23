@@ -7,14 +7,15 @@ import {
   createFloorWoodTexture,
   createPageEdgesTexture,
   createPlasterWallTexture,
+  createRadialGlowTexture,
   createScrollLabelTexture,
   createScrollParchmentTexture,
   createWoodTexture,
 } from './libraryTextures';
 
 export interface InteractiveTargetMeta {
-  kind: 'book' | 'scroll';
-  id: 'portfolio' | 'your-words' | 'diary' | 'world-time' | 'scrolls';
+  kind: 'book' | 'scroll' | 'switch';
+  id: 'portfolio' | 'your-words' | 'diary' | 'world-time' | 'scrolls' | 'light-switch';
   scrollIndex?: number;
   label: string;
   subtitle: string;
@@ -30,6 +31,11 @@ export interface LibrarySceneAssets {
   disposables: Array<{ dispose: () => void }>;
   interactives: InteractiveTargetMeta[];
   globePivot: THREE.Group;
+  switchLever: THREE.Group;
+  switchPilotMat: THREE.MeshBasicMaterial;
+  lampShadeMat: THREE.MeshStandardMaterial;
+  lampBulbMat: THREE.MeshBasicMaterial;
+  lampHaloSprite: THREE.Sprite;
 }
 
 const BOOK_COVERS: Record<
@@ -178,44 +184,35 @@ function buildInteractive3DBook(
     createPageEdgesTexture(maxAnisotropy, spec.pageTint, spec.pageLine)
   );
 
+  // Matte Lambert materials eliminate specular environment glare so cover & spine text stays razor-crisp
   const spineMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshLambertMaterial({
       map: spineTex,
-      roughness: spec.cover.isAged ? 0.68 : 0.48,
-      metalness: 0.06,
     })
   );
   const boardColorMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshLambertMaterial({
       color: spec.spineBottom,
-      roughness: 0.56,
-      metalness: 0.05,
     })
   );
   const coverFrontMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshLambertMaterial({
       map: coverTex,
-      roughness: spec.cover.isAged ? 0.72 : 0.44,
-      metalness: 0.04,
     })
   );
   const pageMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshLambertMaterial({
       map: edgeTex,
-      roughness: 0.88,
-      metalness: 0,
     })
   );
   const ribbonMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshLambertMaterial({
       color: spec.ribbonColor,
-      roughness: 0.62,
-      metalness: 0.05,
       side: THREE.DoubleSide,
     })
   );
@@ -309,28 +306,23 @@ function buildInteractive3DScroll(
     disposables,
     createScrollLabelTexture(maxAnisotropy, scrollNumber, title, isComingSoon)
   );
+  // Matte Lambert parchment & label banner keep scroll typography clear without glossy reflections
   const parchMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshLambertMaterial({
       map: parchTex,
-      roughness: 0.78,
-      metalness: 0.02,
     })
   );
   const labelMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshLambertMaterial({
       map: labelTex,
-      roughness: 0.45,
-      metalness: 0.08,
     })
   );
   const ribbonBandMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshLambertMaterial({
       color: isComingSoon ? 0x451a03 : 0x3e2416,
-      roughness: 0.52,
-      metalness: 0.1,
     })
   );
 
@@ -338,8 +330,8 @@ function buildInteractive3DScroll(
     disposables,
     new THREE.MeshStandardMaterial({
       color: isComingSoon ? 0xd97706 : 0x991b1b,
-      roughness: 0.34,
-      metalness: 0.12,
+      roughness: 0.58,
+      metalness: 0.04,
     })
   );
 
@@ -409,17 +401,22 @@ function buildInteractive3DScroll(
 function buildBankersLamp(
   brassMat: THREE.MeshStandardMaterial,
   disposables: Array<{ dispose: () => void }>
-): THREE.Group {
+): {
+  group: THREE.Group;
+  shadeMat: THREE.MeshStandardMaterial;
+  bulbMat: THREE.MeshBasicMaterial;
+  haloSprite: THREE.Sprite;
+} {
   const lamp = new THREE.Group();
-  const baseGeo = track(disposables, new THREE.CylinderGeometry(0.22, 0.28, 0.08, 20));
+  const baseGeo = track(disposables, new THREE.CylinderGeometry(0.24, 0.3, 0.09, 20));
   const base = new THREE.Mesh(baseGeo, brassMat);
-  base.position.y = 0.04;
+  base.position.y = 0.045;
   base.castShadow = true;
   lamp.add(base);
 
-  const stemGeo = track(disposables, new THREE.CylinderGeometry(0.035, 0.045, 0.62, 12));
+  const stemGeo = track(disposables, new THREE.CylinderGeometry(0.04, 0.05, 0.68, 12));
   const stem = new THREE.Mesh(stemGeo, brassMat);
-  stem.position.y = 0.36;
+  stem.position.y = 0.38;
   stem.castShadow = true;
   lamp.add(stem);
 
@@ -427,28 +424,124 @@ function buildBankersLamp(
     disposables,
     new THREE.MeshStandardMaterial({
       color: 0x0f766e,
-      emissive: 0x115e59,
-      emissiveIntensity: 0.45,
-      roughness: 0.2,
-      metalness: 0.1,
+      emissive: 0x10b981,
+      emissiveIntensity: 0.25,
+      roughness: 0.26,
+      metalness: 0.08,
     })
   );
-  const shadeGeo = track(disposables, new THREE.CylinderGeometry(0.14, 0.32, 0.24, 20, 1, false));
+  const shadeGeo = track(disposables, new THREE.CylinderGeometry(0.16, 0.38, 0.28, 22, 1, false));
   const shade = new THREE.Mesh(shadeGeo, shadeMat);
-  shade.position.y = 0.68;
+  shade.position.y = 0.74;
   shade.castShadow = true;
   lamp.add(shade);
 
   const bulbMat = track(
     disposables,
-    new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+    new THREE.MeshBasicMaterial({ color: 0xfde68a })
   );
-  const bulbGeo = track(disposables, new THREE.SphereGeometry(0.09, 12, 10));
+  const bulbGeo = track(disposables, new THREE.SphereGeometry(0.11, 14, 10));
   const bulb = new THREE.Mesh(bulbGeo, bulbMat);
-  bulb.position.y = 0.59;
+  bulb.position.y = 0.63;
   lamp.add(bulb);
 
-  return lamp;
+  // Soft warm radial halo beneath the lamp shade that swells brightly when room lights turn off
+  const haloTex = track(disposables, createRadialGlowTexture());
+  const haloMat = track(
+    disposables,
+    new THREE.SpriteMaterial({
+      map: haloTex,
+      color: 0xffd27d,
+      transparent: true,
+      opacity: 0.06,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  const haloSprite = new THREE.Sprite(haloMat);
+  haloSprite.position.set(0, 0.56, 0.08);
+  haloSprite.scale.set(2.4, 2.4, 1);
+  lamp.add(haloSprite);
+
+  return { group: lamp, shadeMat, bulbMat, haloSprite };
+}
+
+function buildLightSwitchBoard(
+  darkWoodMat: THREE.Material,
+  brassMat: THREE.MeshStandardMaterial,
+  disposables: Array<{ dispose: () => void }>
+): {
+  group: THREE.Group;
+  lever: THREE.Group;
+  pilotMat: THREE.MeshBasicMaterial;
+} {
+  const group = new THREE.Group();
+
+  // Beveled walnut mounting box
+  const backGeo = track(disposables, new THREE.BoxGeometry(0.42, 0.62, 0.06));
+  const backPlate = new THREE.Mesh(backGeo, darkWoodMat);
+  backPlate.castShadow = true;
+  backPlate.receiveShadow = true;
+  group.add(backPlate);
+
+  // Brushed brass faceplate
+  const faceGeo = track(disposables, new THREE.BoxGeometry(0.3, 0.48, 0.032));
+  const facePlate = new THREE.Mesh(faceGeo, brassMat);
+  facePlate.position.z = 0.036;
+  group.add(facePlate);
+
+  // Tiny top & bottom brass screw rivets
+  const screwGeo = track(disposables, new THREE.CylinderGeometry(0.018, 0.018, 0.02, 10));
+  screwGeo.rotateX(Math.PI / 2);
+  [-0.185, 0.185].forEach((sy) => {
+    const screw = new THREE.Mesh(screwGeo, darkWoodMat);
+    screw.position.set(0, sy, 0.052);
+    group.add(screw);
+  });
+
+  // Matte recessed toggle slot
+  const slotMat = track(
+    disposables,
+    new THREE.MeshLambertMaterial({ color: 0x1e140c })
+  );
+  const slotGeo = track(disposables, new THREE.BoxGeometry(0.11, 0.2, 0.03));
+  const slot = new THREE.Mesh(slotGeo, slotMat);
+  slot.position.set(0, 0.02, 0.045);
+  group.add(slot);
+
+  // Pivoting toggle lever (rotates up = lights ON, down = lights OFF)
+  const lever = new THREE.Group();
+  lever.position.set(0, 0.02, 0.05);
+  lever.rotation.x = -0.45;
+  group.add(lever);
+
+  const armGeo = track(disposables, new THREE.BoxGeometry(0.055, 0.055, 0.12));
+  const arm = new THREE.Mesh(armGeo, brassMat);
+  arm.position.z = 0.05;
+  lever.add(arm);
+
+  const tipMat = track(
+    disposables,
+    new THREE.MeshLambertMaterial({ color: 0xfff8e1 })
+  );
+  const tipGeo = track(disposables, new THREE.SphereGeometry(0.042, 12, 10));
+  const tip = new THREE.Mesh(tipGeo, tipMat);
+  tip.scale.set(1, 0.85, 1.15);
+  tip.position.z = 0.115;
+  lever.add(tip);
+
+  // Subtle amber pilot indicator dot (glows warmly when room lights are off so users can find it again)
+  const pilotMat = track(
+    disposables,
+    new THREE.MeshBasicMaterial({ color: 0x92400e })
+  );
+  const pilotGeo = track(disposables, new THREE.CylinderGeometry(0.028, 0.028, 0.02, 14));
+  pilotGeo.rotateX(Math.PI / 2);
+  const pilot = new THREE.Mesh(pilotGeo, pilotMat);
+  pilot.position.set(0, -0.125, 0.052);
+  group.add(pilot);
+
+  return { group, lever, pilotMat };
 }
 
 function buildMiniGlobe(
@@ -712,12 +805,19 @@ export function buildLibraryScene(
   scrollsPlaque.position.set(0, 1.98 - 0.08, caseD / 2 + 0.06);
   mainCase.add(scrollsPlaque);
 
-  // Horizontal Brass Ladder Rail near top
-  const railGeo = track(disposables, new THREE.CylinderGeometry(0.035, 0.035, 13.6, 12));
+  // Horizontal Brass Ladder Rail near top (trimmed flush inside flanking bookcases)
+  const railGeo = track(disposables, new THREE.CylinderGeometry(0.035, 0.035, 13.15, 12));
   railGeo.rotateZ(Math.PI / 2);
   const ladderRail = new THREE.Mesh(railGeo, brassMat);
   ladderRail.position.set(0, 5.25, caseD / 2 + 0.22);
   mainCase.add(ladderRail);
+
+  const railCapGeo = track(disposables, new THREE.SphereGeometry(0.055, 10, 8));
+  [-6.575, 6.575].forEach((rx) => {
+    const cap = new THREE.Mesh(railCapGeo, brassMat);
+    cap.position.set(rx, 5.25, caseD / 2 + 0.22);
+    mainCase.add(cap);
+  });
 
   // Flanking Side Bookcases (for grand dynamic library feel!)
   const buildSideCase = (offsetX: number) => {
@@ -827,12 +927,17 @@ export function buildLibraryScene(
   scene.add(decoInstanced);
 
   // Charming Library Props on Top Cornice & Side Shelves
-  const lamp = buildBankersLamp(brassMat, disposables);
-  lamp.position.set(-2.35, 6.29, -1.05);
+  const {
+    group: lamp,
+    shadeMat: lampShadeMat,
+    bulbMat: lampBulbMat,
+    haloSprite: lampHaloSprite,
+  } = buildBankersLamp(brassMat, disposables);
+  lamp.position.set(-2.35, 6.39, -0.78);
   scene.add(lamp);
 
   const { group: globeGroup, globePivot } = buildMiniGlobe(darkWoodMat, brassMat, disposables);
-  globeGroup.position.set(2.25, 6.29, -1.05);
+  globeGroup.position.set(2.25, 6.39, -0.92);
   scene.add(globeGroup);
 
   // Leaning Wooden Library Ladder on the right side bookcase
@@ -1027,5 +1132,45 @@ export function buildLibraryScene(
   rug.receiveShadow = true;
   scene.add(rug);
 
-  return { disposables, interactives, globePivot };
+  // Easter Egg: Interactive 3D Brass Light Switch Board on left upright column beneath the banker's lamp
+  const {
+    group: switchGroup,
+    lever: switchLever,
+    pilotMat: switchPilotMat,
+  } = buildLightSwitchBoard(darkWoodMat, brassMat, disposables);
+  const switchBasePos = new THREE.Vector3(-3.15, 2.75, -0.44);
+  const switchBaseRot = new THREE.Euler(0, 0, 0);
+  switchGroup.position.copy(switchBasePos);
+  scene.add(switchGroup);
+
+  const switchHitGeo = track(disposables, new THREE.BoxGeometry(0.76, 0.96, 0.44));
+  const switchHitMesh = new THREE.Mesh(switchHitGeo, invisibleHitMat);
+  switchHitMesh.position.set(0, 0, 0.14);
+  switchHitMesh.layers.set(1);
+  switchGroup.add(switchHitMesh);
+
+  const switchMeta: InteractiveTargetMeta = {
+    kind: 'switch',
+    id: 'light-switch',
+    label: 'Light Switch',
+    subtitle: 'Flip room lights on/off',
+    basePos: switchBasePos,
+    baseRot: switchBaseRot,
+    group: switchGroup,
+    hitMesh: switchHitMesh,
+    hoverAmount: 0,
+  };
+  switchHitMesh.userData.meta = switchMeta;
+  interactives.push(switchMeta);
+
+  return {
+    disposables,
+    interactives,
+    globePivot,
+    switchLever,
+    switchPilotMat,
+    lampShadeMat,
+    lampBulbMat,
+    lampHaloSprite,
+  };
 }

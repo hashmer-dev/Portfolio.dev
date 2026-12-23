@@ -30,6 +30,41 @@ const _pointer = new THREE.Vector2();
 const _targetPos = new THREE.Vector3();
 const _targetRot = new THREE.Vector3();
 
+// Module-scope color constants for zero-GC lighting transitions
+const _bgDay = new THREE.Color(0xefe3ce);
+const _bgNight = new THREE.Color(0x0b090c);
+const _hemiSkyDay = new THREE.Color(0xfef9c3);
+const _hemiSkyNight = new THREE.Color(0x312e48);
+const _hemiGroundDay = new THREE.Color(0x9a6b32);
+const _hemiGroundNight = new THREE.Color(0x1c120b);
+const _bulbDay = new THREE.Color(0xfde68a);
+const _bulbNight = new THREE.Color(0xfffbeb);
+const _pilotDay = new THREE.Color(0x92400e);
+const _pilotNight = new THREE.Color(0xfbbf24);
+
+function playSwitchClick(turningOff: boolean) {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(turningOff ? 680 : 920, now);
+    osc.frequency.exponentialRampToValueAtTime(turningOff ? 180 : 260, now + 0.045);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+    window.setTimeout(() => ctx.close().catch(() => {}), 150);
+  } catch {
+    // Ignore audio errors when autoplay/audio context is blocked
+  }
+}
+
 function detectSoftwareGl(): boolean {
   try {
     const probe = document.createElement('canvas').getContext('webgl2');
@@ -54,8 +89,10 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
   onPickScroll,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const [hoveredInfo, setHoveredInfo] = useState<{ label: string; subtitle: string } | null>(null);
+  const [hoveredInfo, setHoveredInfo] = useState<{ label: string; subtitle: string; isSwitch?: boolean } | null>(null);
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
+  const [lightsOff, setLightsOff] = useState<boolean>(false);
+  const lightsOffRef = useRef<boolean>(false);
 
   const callbacksRef = useRef({
     onPickPortfolio,
@@ -98,12 +135,12 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
 
     const computeCameraSetup = (asp: number) => {
       const isNarrow = asp < 0.85;
-      const fov = isNarrow ? 50 : 42;
+      const fov = isNarrow ? 54 : 42;
       const distance = isNarrow
-        ? Math.min(13.2, Math.max(8.4, 5.2 / Math.max(asp, 0.42)))
-        : Math.min(10.6, Math.max(7.9, 9.2 / Math.min(asp, 1.85)));
-      const targetY = isNarrow ? 2.42 : 2.68;
-      const camY = isNarrow ? 2.95 : 3.2;
+        ? Math.min(16.2, Math.max(10.0, 6.9 / Math.max(asp, 0.42)))
+        : Math.min(15.2, Math.max(13.6, 14.4 / Math.min(asp, 1.75)));
+      const targetY = isNarrow ? 2.65 : 2.85;
+      const camY = isNarrow ? 3.2 : 3.55;
       return { fov, distance, targetY, camY };
     };
 
@@ -123,7 +160,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 0.96;
     renderer.setPixelRatio(targetPixelRatio);
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -139,12 +176,12 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     scene.environment = envTex;
     pmremGenerator.dispose();
 
-    // Lean 2-light warm sunlit library rig (fast on mobile GPUs)
-    const hemiLight = new THREE.HemisphereLight(0xfef9c3, 0x9a6b32, 1.15);
+    // Lean 2-light warm sunlit library rig (balanced so pastel book covers stay crisp & readable)
+    const hemiLight = new THREE.HemisphereLight(0xfef9c3, 0x8b5d2b, 0.72);
     hemiLight.position.set(0, 14, 4);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.75);
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.12);
     keyLight.position.set(6.5, 9.5, 7.5);
     keyLight.castShadow = !isSoftwareGl;
     if (keyLight.castShadow) {
@@ -160,6 +197,13 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
       keyLight.shadow.normalBias = 0.025;
     }
     scene.add(keyLight);
+
+    // Banker's lamp warm golden pool light (activates when the light switch easter egg turns room lights off)
+    const lampLight = new THREE.PointLight(0xffcb6b, 0, 16, 1.65);
+    lampLight.position.set(-2.1, 6.05, 0.35);
+    scene.add(lampLight);
+
+    scene.environmentIntensity = 0.52;
 
     const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), isCoarseMobile ? 2 : 4);
     const libraryAssets = buildLibraryScene(scene, maxAniso);
@@ -192,7 +236,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
     controls.minDistance = 5.4;
-    controls.maxDistance = 14.5;
+    controls.maxDistance = 17.5;
     controls.minAzimuthAngle = -0.62;
     controls.maxAzimuthAngle = 0.62;
     controls.minPolarAngle = 1.05;
@@ -230,6 +274,19 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     };
 
     const triggerSelection = (meta: InteractiveTargetMeta) => {
+      if (meta.kind === 'switch') {
+        const nextOff = !lightsOffRef.current;
+        lightsOffRef.current = nextOff;
+        setLightsOff(nextOff);
+        playSwitchClick(nextOff);
+        const sub = nextOff ? 'Turn lights back on' : 'Flip room lights on/off';
+        meta.subtitle = sub;
+        if (hoveredMeta === meta) {
+          lastHoverLabel = `${meta.label}|${sub}`;
+          setHoveredInfo({ label: meta.label, subtitle: sub, isSwitch: true });
+        }
+        return;
+      }
       if (pullingRef.current.book !== null) return;
       if (meta.kind === 'scroll') {
         callbacksRef.current.onPickScroll(meta.scrollIndex ?? 0);
@@ -258,7 +315,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
       const nextLabel = hit ? `${hit.label}|${hit.subtitle}` : '';
       if (nextLabel !== lastHoverLabel) {
         lastHoverLabel = nextLabel;
-        setHoveredInfo(hit ? { label: hit.label, subtitle: hit.subtitle } : null);
+        setHoveredInfo(hit ? { label: hit.label, subtitle: hit.subtitle, isSwitch: hit.kind === 'switch' } : null);
       }
     };
 
@@ -366,9 +423,55 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
         dustMotes.rotation.y = Math.sin(elapsed * 0.22) * 0.06;
       }
 
-      // Smooth damped hover & click pull-out kinematics for every 3D book & scroll
+      // Smoothly transition between bright sunlit library & cozy dark lamplit study
+      const isOff = lightsOffRef.current;
+      const colorBlend = 1 - Math.exp(-5.5 * dt);
+      if (scene.background instanceof THREE.Color) {
+        scene.background.lerp(isOff ? _bgNight : _bgDay, colorBlend);
+      }
+      if (scene.fog instanceof THREE.FogExp2) {
+        scene.fog.color.lerp(isOff ? _bgNight : _bgDay, colorBlend);
+        scene.fog.density = THREE.MathUtils.damp(scene.fog.density, isOff ? 0.044 : 0.028, 5.5, dt);
+      }
+      scene.environmentIntensity = THREE.MathUtils.damp(
+        scene.environmentIntensity,
+        isOff ? 0.06 : 0.52,
+        6,
+        dt
+      );
+      hemiLight.color.lerp(isOff ? _hemiSkyNight : _hemiSkyDay, colorBlend);
+      hemiLight.groundColor.lerp(isOff ? _hemiGroundNight : _hemiGroundDay, colorBlend);
+      hemiLight.intensity = THREE.MathUtils.damp(hemiLight.intensity, isOff ? 0.08 : 0.72, 6, dt);
+      keyLight.intensity = THREE.MathUtils.damp(keyLight.intensity, isOff ? 0.02 : 1.12, 6, dt);
+      lampLight.intensity = THREE.MathUtils.damp(lampLight.intensity, isOff ? 17.5 : 0, 6.5, dt);
+
+      libraryAssets.switchLever.rotation.x = THREE.MathUtils.damp(
+        libraryAssets.switchLever.rotation.x,
+        isOff ? 0.45 : -0.45,
+        14,
+        dt
+      );
+      libraryAssets.switchPilotMat.color.lerp(isOff ? _pilotNight : _pilotDay, colorBlend);
+      libraryAssets.lampShadeMat.emissiveIntensity = THREE.MathUtils.damp(
+        libraryAssets.lampShadeMat.emissiveIntensity,
+        isOff ? 1.4 : 0.25,
+        6.5,
+        dt
+      );
+      libraryAssets.lampBulbMat.color.lerp(isOff ? _bulbNight : _bulbDay, colorBlend);
+      (libraryAssets.lampHaloSprite.material as THREE.SpriteMaterial).opacity = THREE.MathUtils.damp(
+        (libraryAssets.lampHaloSprite.material as THREE.SpriteMaterial).opacity,
+        isOff ? 0.85 : 0.06,
+        6.5,
+        dt
+      );
+      moteMat.opacity = THREE.MathUtils.damp(moteMat.opacity, isOff ? 0.84 : 0.55, 6, dt);
+
+      // Smooth damped hover & click pull-out kinematics for every 3D book & scroll (switch stays mounted!)
       const pulling = pullingRef.current;
       libraryAssets.interactives.forEach((item) => {
+        if (item.kind === 'switch') return;
+
         const isPullingThis =
           pulling.book !== null &&
           item.id === pulling.book &&
@@ -464,7 +567,11 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
   const isPullingAny = pullingBook !== null;
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#EFE3CE] select-none">
+    <div
+      className={`relative h-[100dvh] w-full overflow-hidden select-none transition-colors duration-500 ${
+        lightsOff ? 'bg-[#0B090C]' : 'bg-[#EFE3CE]'
+      }`}
+    >
       {/* Dedicated Isolated WebGL Canvas Container */}
       <div ref={mountRef} className="absolute inset-0 w-full h-full touch-none" />
 
@@ -474,9 +581,23 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
           isPullingAny ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <div className="inline-flex items-center gap-2 max-w-[94vw] px-3.5 py-1.5 rounded-full bg-[#FFFDF5]/95 border border-[#C9963F]/80 shadow-[0_6px_18px_-6px_rgba(62,36,22,0.28)]">
-          <FountainPenIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0284C7] shrink-0" />
-          <span className="font-mono-stamp text-[11px] sm:text-xs font-bold text-[#2B1810] tracking-tight whitespace-nowrap truncate">
+        <div
+          className={`inline-flex items-center gap-2 max-w-[94vw] px-3.5 py-1.5 rounded-full border transition-colors duration-500 ${
+            lightsOff
+              ? 'bg-[#1D1510]/95 border-[#D9A74A]/70 shadow-[0_6px_22px_-4px_rgba(255,203,107,0.22)]'
+              : 'bg-[#FFFDF5]/95 border-[#C9963F]/80 shadow-[0_6px_18px_-6px_rgba(62,36,22,0.28)]'
+          }`}
+        >
+          <FountainPenIcon
+            className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-colors duration-500 ${
+              lightsOff ? 'text-[#FBBF24]' : 'text-[#0284C7]'
+            }`}
+          />
+          <span
+            className={`font-mono-stamp text-[11px] sm:text-xs font-bold tracking-tight whitespace-nowrap truncate transition-colors duration-500 ${
+              lightsOff ? 'text-[#FAF3E6]' : 'text-[#2B1810]'
+            }`}
+          >
             Abdullah hashmi's portfolio
           </span>
         </div>
@@ -487,7 +608,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
         <div className="pointer-events-none absolute bottom-[max(5.8rem,calc(env(safe-area-inset-bottom)+5.2rem))] left-1/2 -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-lg bg-[#2B1810]/92 border border-[#E6B86A]/70 text-[#FAF3E6] shadow-lg text-center whitespace-nowrap">
           <p className="text-xs font-extrabold leading-tight">{hoveredInfo.label}</p>
           <p className="font-mono-stamp text-[10px] text-[#FDE68A] leading-tight mt-0.5">
-            {hoveredInfo.subtitle} · Click to open
+            {hoveredInfo.subtitle} · {hoveredInfo.isSwitch ? 'Click to flip' : 'Click to open'}
           </p>
         </div>
       )}
@@ -503,7 +624,11 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
           onClick={() => setDockCollapsed((v) => !v)}
           aria-expanded={!dockCollapsed}
           aria-label={dockCollapsed ? 'Show library controls' : 'Hide library controls'}
-          className="mb-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-t-lg bg-[#3E2416]/95 border border-b-0 border-[#C9963F]/65 text-[#FAF3E6] font-mono-stamp text-[10px] font-semibold cursor-pointer hover:bg-[#2B1810] transition-colors"
+          className={`mb-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-t-lg border border-b-0 font-mono-stamp text-[10px] font-semibold cursor-pointer transition-colors duration-300 ${
+            lightsOff
+              ? 'bg-[#1D1510]/95 border-[#D9A74A]/60 text-[#FDE68A] hover:bg-[#2B1E15]'
+              : 'bg-[#3E2416]/95 border-[#C9963F]/65 text-[#FAF3E6] hover:bg-[#2B1810]'
+          }`}
         >
           <ChevronDownIcon
             className={`w-3 h-3 transition-transform duration-200 ${
@@ -516,7 +641,11 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
         {!dockCollapsed && (
           <nav
             aria-label="3D Library Collection"
-            className="w-full rounded-2xl bg-[#FFFDF5]/95 border border-[#C9963F]/80 shadow-[0_14px_30px_-8px_rgba(43,23,12,0.34)] p-1.5 sm:p-2 overflow-x-auto no-scrollbar"
+            className={`w-full rounded-2xl border p-1.5 sm:p-2 overflow-x-auto no-scrollbar transition-colors duration-500 ${
+              lightsOff
+                ? 'bg-[#18120E]/95 border-[#D9A74A]/60 shadow-[0_14px_32px_-8px_rgba(0,0,0,0.75)]'
+                : 'bg-[#FFFDF5]/95 border-[#C9963F]/80 shadow-[0_14px_30px_-8px_rgba(43,23,12,0.34)]'
+            }`}
           >
             <div className="flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 min-w-max mx-auto">
               <button

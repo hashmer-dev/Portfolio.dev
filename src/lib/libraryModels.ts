@@ -65,13 +65,13 @@ const BOOK_COVERS: Record<
     cover: {
       bgTop: '#FFFDF5',
       bgBottom: '#FEF08A',
-      borderColor: '#7DD3FC',
+      borderColor: '#0284C7',
       labelTop: 'EDITION 2026',
       title: 'Portfolio',
       subtitle: 'Journal',
       footer: 'Abdullah · hashmer.dev',
-      accentColor: '#0284C7',
-      cardBg: 'rgba(255,253,245,0.95)',
+      accentColor: '#0369A1',
+      cardBg: '#FFFDF7',
       titleColor: '#0F172A',
     },
   },
@@ -92,7 +92,7 @@ const BOOK_COVERS: Record<
       title: 'Your Words',
       subtitle: 'Guestbook',
       footer: 'Sticky Notes',
-      accentColor: '#0284C7',
+      accentColor: '#0369A1',
       cardBg: '#FEF9C3',
       titleColor: '#0F172A',
     },
@@ -110,14 +110,14 @@ const BOOK_COVERS: Record<
     cover: {
       bgTop: '#EFE0C2',
       bgBottom: '#CEA971',
-      borderColor: '#7C4D25',
+      borderColor: '#6B3A1B',
       labelTop: 'ARCANE',
       title: 'Magic Diary',
       subtitle: 'Ask in Ink',
       footer: 'Old Parchment AI',
-      accentColor: '#6B3A1B',
-      cardBg: 'rgba(246,234,210,0.92)',
-      titleColor: '#2B170C',
+      accentColor: '#5C2F12',
+      cardBg: '#F6EAD2',
+      titleColor: '#231208',
       isHandwritten: true,
       isAged: true,
     },
@@ -139,8 +139,8 @@ const BOOK_COVERS: Record<
       title: 'World Time',
       subtitle: '8 Countries',
       footer: 'Live Clocks & Facts',
-      accentColor: '#0F766E',
-      cardBg: 'rgba(255,253,245,0.95)',
+      accentColor: '#115E59',
+      cardBg: '#FFFFFF',
       titleColor: '#0F172A',
     },
   },
@@ -686,8 +686,9 @@ export function buildLibraryScene(
     disposables,
     new THREE.MeshStandardMaterial({
       color: 0xd9a74a,
-      roughness: 0.24,
-      metalness: 0.88,
+      roughness: 0.22,
+      metalness: 0.9,
+      envMapIntensity: 1.45,
     })
   );
 
@@ -775,28 +776,38 @@ export function buildLibraryScene(
     mainCase.add(brassLip);
   });
 
-  // Brass Library Header Plaque above middle hero shelf
+  // Brass Library Header Plaque above middle hero shelf (kept gleaming metallic!)
   const booksPlaqueTex = track(
     disposables,
     createBrassPlaqueTexture(maxAnisotropy, 'LIBRARY COLLECTION')
   );
   const plaqueMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({ map: booksPlaqueTex, roughness: 0.28, metalness: 0.72 })
+    new THREE.MeshStandardMaterial({
+      map: booksPlaqueTex,
+      roughness: 0.2,
+      metalness: 0.82,
+      envMapIntensity: 1.65,
+    })
   );
   const plaqueGeo = track(disposables, new THREE.BoxGeometry(2.35, 0.34, 0.05));
   const booksPlaque = new THREE.Mesh(plaqueGeo, plaqueMat);
   booksPlaque.position.set(0, 3.92 - 0.08, caseD / 2 + 0.06);
   mainCase.add(booksPlaque);
 
-  // Brass Plaque for Projects Scroll Compiler below scroll rack lip
+  // Brass Plaque for Projects Scroll Compiler below scroll rack lip (kept gleaming metallic!)
   const scrollsPlaqueTex = track(
     disposables,
     createBrassPlaqueTexture(maxAnisotropy, 'PROJECTS SCROLL COMPILER')
   );
   const scrollsPlaqueMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({ map: scrollsPlaqueTex, roughness: 0.28, metalness: 0.72 })
+    new THREE.MeshStandardMaterial({
+      map: scrollsPlaqueTex,
+      roughness: 0.2,
+      metalness: 0.82,
+      envMapIntensity: 1.65,
+    })
   );
   const scrollsPlaque = new THREE.Mesh(
     track(disposables, new THREE.BoxGeometry(2.85, 0.32, 0.05)),

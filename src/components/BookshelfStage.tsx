@@ -4,7 +4,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { PROJECT_SCROLLS } from '../data/projectScrollsData';
 import { buildLibraryScene, InteractiveTargetMeta } from '../lib/libraryModels';
-import { createRadialGlowTexture } from '../lib/libraryTextures';
 import {
   ChevronDownIcon,
   ClockTimeIcon,
@@ -131,7 +130,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xefe3ce);
-    scene.fog = new THREE.FogExp2(0xefe3ce, 0.028);
+    scene.fog = new THREE.FogExp2(0xefe3ce, 0.008);
 
     const computeCameraSetup = (asp: number) => {
       const isNarrow = asp < 0.85;
@@ -150,9 +149,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
 
     const targetPixelRatio = isSoftwareGl
       ? 1
-      : isCoarseMobile
-        ? Math.min(window.devicePixelRatio, 1.25)
-        : Math.min(window.devicePixelRatio, 1.5);
+      : Math.min(window.devicePixelRatio, 2);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: !isSoftwareGl,
@@ -203,39 +200,17 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     lampLight.position.set(-2.1, 6.05, 0.35);
     scene.add(lampLight);
 
-    scene.environmentIntensity = 0.52;
+    scene.environmentIntensity = 0.62;
 
-    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), isCoarseMobile ? 2 : 4);
+    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), isCoarseMobile ? 4 : 8);
     const libraryAssets = buildLibraryScene(scene, maxAniso);
 
-    // Floating sunlit dust motes (transform-only animation — zero GPU buffer re-uploads)
-    const moteCount = isCoarseMobile ? 32 : 52;
-    const motePositions = new Float32Array(moteCount * 3);
-    for (let i = 0; i < moteCount; i++) {
-      motePositions[i * 3] = (Math.random() - 0.5) * 9.5;
-      motePositions[i * 3 + 1] = 0.9 + Math.random() * 5.2;
-      motePositions[i * 3 + 2] = -0.6 + Math.random() * 3.4;
-    }
-    const moteGeo = new THREE.BufferGeometry();
-    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
-    const moteTex = createRadialGlowTexture();
-    const moteMat = new THREE.PointsMaterial({
-      size: 0.14,
-      map: moteTex,
-      transparent: true,
-      opacity: 0.62,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const dustMotes = new THREE.Points(moteGeo, moteMat);
-    scene.add(dustMotes);
-
-    // Gentle constrained OrbitControls so user can inspect the 3D library dynamically
+    // Gentle constrained OrbitControls so user can inspect the 3D library dynamically up close
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.minDistance = 5.4;
+    controls.minDistance = 3.6;
     controls.maxDistance = 17.5;
     controls.minAzimuthAngle = -0.62;
     controls.maxAzimuthAngle = 0.62;
@@ -348,17 +323,12 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
       const h = Math.max(container.clientHeight, 1);
       const asp = w / h;
       const setup = computeCameraSetup(asp);
-      const mobileNow = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
       camera.fov = setup.fov;
       camera.aspect = asp;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       renderer.setPixelRatio(
-        isSoftwareGl
-          ? 1
-          : mobileNow
-            ? Math.min(window.devicePixelRatio, 1.25)
-            : Math.min(window.devicePixelRatio, 1.5)
+        isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2)
       );
       controls.target.set(0, setup.targetY, -0.85);
       camera.position.set(0, setup.camY, setup.distance);
@@ -416,14 +386,12 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
       lastTime = now;
       const elapsed = (now - clockStart) / 1000;
 
-      // Subtle living motion: slowly spin brass globe & gently drift dust motes (zero buffer uploads)
+      // Subtle living motion: slowly spin brass globe
       if (!prefersReducedMotion) {
         libraryAssets.globePivot.rotation.y = elapsed * 0.28;
-        dustMotes.position.y = Math.sin(elapsed * 0.45) * 0.16;
-        dustMotes.rotation.y = Math.sin(elapsed * 0.22) * 0.06;
       }
 
-      // Smoothly transition between bright sunlit library & cozy dark lamplit study
+      // Smoothly transition between crisp sunlit library & cozy dark lamplit study
       const isOff = lightsOffRef.current;
       const colorBlend = 1 - Math.exp(-5.5 * dt);
       if (scene.background instanceof THREE.Color) {
@@ -431,11 +399,11 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
       }
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.color.lerp(isOff ? _bgNight : _bgDay, colorBlend);
-        scene.fog.density = THREE.MathUtils.damp(scene.fog.density, isOff ? 0.044 : 0.028, 5.5, dt);
+        scene.fog.density = THREE.MathUtils.damp(scene.fog.density, isOff ? 0.036 : 0.008, 5.5, dt);
       }
       scene.environmentIntensity = THREE.MathUtils.damp(
         scene.environmentIntensity,
-        isOff ? 0.06 : 0.52,
+        isOff ? 0.08 : 0.62,
         6,
         dt
       );
@@ -465,7 +433,6 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
         6.5,
         dt
       );
-      moteMat.opacity = THREE.MathUtils.damp(moteMat.opacity, isOff ? 0.84 : 0.55, 6, dt);
 
       // Smooth damped hover & click pull-out kinematics for every 3D book & scroll (switch stays mounted!)
       const pulling = pullingRef.current;
@@ -552,9 +519,6 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
       renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('resize', onResize);
       controls.dispose();
-      moteGeo.dispose();
-      moteMat.dispose();
-      moteTex.dispose();
       envTex.dispose();
       libraryAssets.disposables.forEach((d) => d.dispose());
       renderer.dispose();

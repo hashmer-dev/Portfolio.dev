@@ -19,7 +19,7 @@ function finalizeTexture(
   if (isColor) {
     tex.colorSpace = THREE.SRGBColorSpace;
   }
-  tex.anisotropy = maxAnisotropy;
+  tex.anisotropy = Math.min(maxAnisotropy, 4);
   if (repeatX > 1 || repeatY > 1) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
@@ -37,38 +37,35 @@ export function createWoodTexture(
   repeatX = 1,
   repeatY = 1
 ): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(512, 512);
+  const [canvas, ctx] = makeCanvas(256, 256);
   ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 256, 256);
 
-  // Subtle horizontal wood streaks
-  for (let y = 0; y < 512; y += 2) {
-    const wave = Math.sin(y * 0.045) * 0.5 + 0.5;
+  for (let y = 0; y < 256; y += 2) {
+    const wave = Math.sin(y * 0.09) * 0.5 + 0.5;
     ctx.fillStyle = wave > 0.55 ? highlightHex : grainHex;
     ctx.globalAlpha = 0.08 + wave * 0.1;
-    ctx.fillRect(0, y, 512, 2);
+    ctx.fillRect(0, y, 256, 2);
   }
 
-  // Organic curved grain fibers
   ctx.globalAlpha = 0.18;
   ctx.strokeStyle = grainHex;
-  for (let i = 0; i < 42; i++) {
-    const startY = (i / 42) * 512;
-    ctx.lineWidth = 1 + (i % 3) * 0.7;
+  for (let i = 0; i < 24; i++) {
+    const startY = (i / 24) * 256;
+    ctx.lineWidth = 1 + (i % 3) * 0.5;
     ctx.beginPath();
     ctx.moveTo(0, startY);
-    for (let x = 0; x <= 512; x += 32) {
-      const offset = Math.sin(x * 0.015 + i * 0.9) * 5 + Math.cos(x * 0.032 - i * 0.5) * 2.5;
+    for (let x = 0; x <= 256; x += 32) {
+      const offset = Math.sin(x * 0.03 + i * 0.9) * 3.5;
       ctx.lineTo(x, startY + offset);
     }
     ctx.stroke();
   }
 
-  // Soft plank highlight seam
   ctx.globalAlpha = 0.14;
   ctx.fillStyle = highlightHex;
-  for (let p = 0; p < 512; p += 128) {
-    ctx.fillRect(0, p, 512, 3);
+  for (let p = 0; p < 256; p += 64) {
+    ctx.fillRect(0, p, 256, 2);
   }
   ctx.globalAlpha = 1;
 
@@ -76,30 +73,30 @@ export function createWoodTexture(
 }
 
 export function createFloorWoodTexture(maxAnisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(512, 512);
+  const [canvas, ctx] = makeCanvas(256, 256);
   ctx.fillStyle = '#A4754B';
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 256, 256);
 
-  const plankH = 64;
+  const plankH = 32;
   const tones = ['#9B6E46', '#B08055', '#8E623D', '#A6784E', '#B5875C'];
   for (let row = 0; row < 8; row++) {
     const y = row * plankH;
-    const offset = (row % 2) * 128;
+    const offset = (row % 2) * 64;
     for (let col = -1; col < 3; col++) {
-      const x = col * 256 + offset;
+      const x = col * 128 + offset;
       ctx.fillStyle = tones[(row * 3 + col + 4) % tones.length];
-      ctx.fillRect(x, y, 256, plankH);
+      ctx.fillRect(x, y, 128, plankH);
 
       ctx.globalAlpha = 0.15;
       ctx.fillStyle = '#4A2B13';
       for (let g = 4; g < plankH; g += 6) {
-        ctx.fillRect(x, y + g, 256, 1.5);
+        ctx.fillRect(x, y + g, 128, 1);
       }
       ctx.globalAlpha = 1;
 
       ctx.strokeStyle = '#5C371C';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, 256, plankH);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, 128, plankH);
     }
   }
 
@@ -107,26 +104,17 @@ export function createFloorWoodTexture(maxAnisotropy: number): THREE.CanvasTextu
 }
 
 export function createPlasterWallTexture(maxAnisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(512, 512);
-  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  const [canvas, ctx] = makeCanvas(256, 256);
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
   grad.addColorStop(0, '#F5EBDC');
   grad.addColorStop(0.55, '#EFE1CB');
   grad.addColorStop(1, '#E3CEAF');
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 256, 256);
 
-  // Delicate cream wallpaper paneling vertical stripes
   ctx.fillStyle = 'rgba(138, 96, 52, 0.045)';
-  for (let x = 0; x < 512; x += 32) {
-    ctx.fillRect(x, 0, 12, 512);
-  }
-
-  // Subtle paper/plaster speckles
-  for (let i = 0; i < 650; i++) {
-    const x = (i * 97) % 512;
-    const y = (i * 193) % 512;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(110,75,40,0.06)';
-    ctx.fillRect(x, y, 2, 2);
+  for (let x = 0; x < 256; x += 24) {
+    ctx.fillRect(x, 0, 10, 256);
   }
 
   return finalizeTexture(canvas, maxAnisotropy, true, 3, 2);
@@ -137,12 +125,12 @@ export function createPageEdgesTexture(
   tint = '#FBF6E8',
   lineTint = '#CFC2A3'
 ): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(128, 256);
+  const [canvas, ctx] = makeCanvas(64, 128);
   ctx.fillStyle = tint;
-  ctx.fillRect(0, 0, 128, 256);
+  ctx.fillRect(0, 0, 64, 128);
   ctx.fillStyle = lineTint;
-  for (let x = 2; x < 128; x += 4) {
-    ctx.fillRect(x, 0, 1.5, 256);
+  for (let x = 2; x < 64; x += 4) {
+    ctx.fillRect(x, 0, 1.5, 128);
   }
   return finalizeTexture(canvas, maxAnisotropy, true);
 }
@@ -166,15 +154,17 @@ export function createBookCoverTexture(
   maxAnisotropy: number,
   opts: BookCoverOptions
 ): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(512, 704);
+  const [canvas, ctx] = makeCanvas(384, 512);
 
-  const grad = ctx.createLinearGradient(0, 0, 512, 704);
+  const grad = ctx.createLinearGradient(0, 0, 384, 512);
   grad.addColorStop(0, opts.bgTop);
   grad.addColorStop(1, opts.bgBottom);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 704);
+  ctx.fillRect(0, 0, 384, 512);
 
-  // Subtle dot grid or aged vignette
+  ctx.save();
+  ctx.scale(0.75, 512 / 704);
+
   if (opts.isAged) {
     const vig = ctx.createRadialGradient(256, 352, 80, 256, 352, 420);
     vig.addColorStop(0, 'rgba(255,244,220,0.2)');
@@ -183,16 +173,15 @@ export function createBookCoverTexture(
     ctx.fillRect(0, 0, 512, 704);
   } else {
     ctx.fillStyle = 'rgba(2,132,199,0.1)';
-    for (let y = 32; y < 680; y += 28) {
-      for (let x = 32; x < 480; x += 28) {
+    for (let y = 32; y < 680; y += 36) {
+      for (let x = 32; x < 480; x += 36) {
         ctx.beginPath();
-        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
   }
 
-  // Outer inlaid border frame
   ctx.strokeStyle = opts.borderColor;
   ctx.lineWidth = 10;
   ctx.strokeRect(22, 22, 468, 660);
@@ -203,13 +192,11 @@ export function createBookCoverTexture(
   ctx.strokeRect(38, 38, 436, 628);
   ctx.globalAlpha = 1;
 
-  // Top label
   ctx.fillStyle = opts.accentColor;
   ctx.font = 'bold 26px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
   ctx.fillText(opts.labelTop, 256, 108);
 
-  // Decorative top rule
   ctx.strokeStyle = opts.accentColor;
   ctx.globalAlpha = 0.45;
   ctx.lineWidth = 2;
@@ -219,7 +206,6 @@ export function createBookCoverTexture(
   ctx.stroke();
   ctx.globalAlpha = 1;
 
-  // Center title plaque
   ctx.fillStyle = opts.cardBg;
   ctx.strokeStyle = opts.borderColor;
   ctx.lineWidth = 4;
@@ -246,7 +232,6 @@ export function createBookCoverTexture(
     ctx.fillText(opts.title, 256, 382);
   }
 
-  // Hand-drawn swoosh under title
   ctx.strokeStyle = opts.accentColor;
   ctx.lineWidth = 5;
   ctx.lineCap = 'round';
@@ -255,7 +240,6 @@ export function createBookCoverTexture(
   ctx.quadraticCurveTo(256, 456, 364, 434);
   ctx.stroke();
 
-  // Footer
   ctx.fillStyle = opts.titleColor;
   ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
   ctx.fillText(opts.footer, 256, 594);
@@ -264,6 +248,7 @@ export function createBookCoverTexture(
   ctx.font = '600 20px "JetBrains Mono", monospace';
   ctx.fillText('OPEN ↗', 256, 632);
 
+  ctx.restore();
   return finalizeTexture(canvas, maxAnisotropy, true);
 }
 
@@ -275,25 +260,22 @@ export function createBookSpineTexture(
   textColor: string,
   title: string
 ): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(160, 704);
-  const grad = ctx.createLinearGradient(0, 0, 160, 0);
+  const [canvas, ctx] = makeCanvas(128, 512);
+  const grad = ctx.createLinearGradient(0, 0, 128, 0);
   grad.addColorStop(0, bgBottom);
   grad.addColorStop(0.5, bgTop);
   grad.addColorStop(1, bgBottom);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 160, 704);
+  ctx.fillRect(0, 0, 128, 512);
 
-  // Horizontal decorative gold/brass bands
   ctx.fillStyle = bandColor;
-  const bands = [76, 102, 596, 622];
-  bands.forEach((y) => ctx.fillRect(10, y, 140, 10));
+  [54, 74, 432, 452].forEach((y) => ctx.fillRect(8, y, 112, 8));
 
-  // Vertical title text
   ctx.save();
-  ctx.translate(80, 352);
+  ctx.translate(64, 256);
   ctx.rotate(-Math.PI / 2);
   ctx.fillStyle = textColor;
-  ctx.font = '800 38px "Plus Jakarta Sans", sans-serif';
+  ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(title.toUpperCase(), 0, 0);

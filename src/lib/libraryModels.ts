@@ -348,7 +348,7 @@ function buildInteractive3DScroll(
   group.add(inner);
 
   // 1. Rolled Parchment Body (horizontal cylinder aligned along X)
-  const bodyGeo = track(disposables, new THREE.CylinderGeometry(radius, radius, scrollLength, 28));
+  const bodyGeo = track(disposables, new THREE.CylinderGeometry(radius, radius, scrollLength, 20));
   bodyGeo.rotateZ(Math.PI / 2);
   const bodyMesh = new THREE.Mesh(bodyGeo, parchMat);
   bodyMesh.castShadow = true;
@@ -356,7 +356,7 @@ function buildInteractive3DScroll(
   inner.add(bodyMesh);
 
   // 1b. Center wrapped velvet ribbon collar
-  const wrapGeo = track(disposables, new THREE.CylinderGeometry(radius + 0.008, radius + 0.008, 0.24, 24));
+  const wrapGeo = track(disposables, new THREE.CylinderGeometry(radius + 0.008, radius + 0.008, 0.24, 18));
   wrapGeo.rotateZ(Math.PI / 2);
   const wrapMesh = new THREE.Mesh(wrapGeo, ribbonBandMat);
   inner.add(wrapMesh);
@@ -368,15 +368,15 @@ function buildInteractive3DScroll(
   inner.add(tagMesh);
 
   // 2. Wooden Roller Core Bar protruding out both sides
-  const coreGeo = track(disposables, new THREE.CylinderGeometry(0.085, 0.085, scrollLength + 0.36, 18));
+  const coreGeo = track(disposables, new THREE.CylinderGeometry(0.085, 0.085, scrollLength + 0.36, 12));
   coreGeo.rotateZ(Math.PI / 2);
   const coreMesh = new THREE.Mesh(coreGeo, darkWoodMat);
   coreMesh.castShadow = true;
   inner.add(coreMesh);
 
   // 3. Turned Brass End Finials
-  const finialGeo = track(disposables, new THREE.SphereGeometry(0.115, 16, 14));
-  const ringGeo = track(disposables, new THREE.CylinderGeometry(0.11, 0.11, 0.06, 16));
+  const finialGeo = track(disposables, new THREE.SphereGeometry(0.115, 12, 10));
+  const ringGeo = track(disposables, new THREE.CylinderGeometry(0.11, 0.11, 0.06, 12));
   ringGeo.rotateZ(Math.PI / 2);
 
   [-1, 1].forEach((side) => {
@@ -523,7 +523,7 @@ function buildMiniGlobe(
 }
 
 function buildLibraryLadder(
-  woodMat: THREE.MeshStandardMaterial,
+  woodMat: THREE.Material,
   brassMat: THREE.MeshStandardMaterial,
   disposables: Array<{ dispose: () => void }>
 ): THREE.Group {
@@ -571,30 +571,30 @@ export function buildLibraryScene(
 
   const wallMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.92, metalness: 0 })
+    new THREE.MeshLambertMaterial({ map: wallTex })
   );
   const floorMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.58, metalness: 0.04 })
+    new THREE.MeshLambertMaterial({ map: floorTex })
   );
   const darkWoodMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({ map: darkWoodTex, roughness: 0.48, metalness: 0.05 })
+    new THREE.MeshStandardMaterial({ map: darkWoodTex, roughness: 0.56, metalness: 0.04 })
   );
   const warmWoodMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({ map: warmWoodTex, roughness: 0.42, metalness: 0.04 })
+    new THREE.MeshLambertMaterial({ map: warmWoodTex })
   );
   const backPanelMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({ map: backPanelTex, roughness: 0.68, metalness: 0.02 })
+    new THREE.MeshLambertMaterial({ map: backPanelTex })
   );
   const brassMat = track(
     disposables,
     new THREE.MeshStandardMaterial({
       color: 0xd9a74a,
-      roughness: 0.22,
-      metalness: 0.9,
+      roughness: 0.24,
+      metalness: 0.88,
     })
   );
 
@@ -775,7 +775,7 @@ export function buildLibraryScene(
   const decoGeo = track(disposables, new THREE.BoxGeometry(1, 1, 1));
   const decoMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.05 })
+    new THREE.MeshLambertMaterial({ color: 0xffffff })
   );
   const decoPalette = [
     0x7c2d12, 0x1e3a5f, 0x14532d, 0x713f12, 0x4c1d95, 0x831843, 0x0f766e, 0x92400e, 0x334155,
@@ -790,7 +790,7 @@ export function buildLibraryScene(
     let i = 0;
     while (x < endX - 0.18) {
       const pseudo = Math.abs(Math.sin((seed + i) * 12.9898) * 43758.5453) % 1;
-      const bw = 0.17 + (pseudo * 0.12);
+      const bw = 0.18 + pseudo * 0.12;
       const bh = 0.78 + (((pseudo * 7) % 1) * 0.34);
       const bd = 0.68 + (((pseudo * 13) % 1) * 0.18);
       dummy.position.set(centerX + x + bw / 2, topY + bh / 2, z + (pseudo - 0.5) * 0.08);
@@ -815,7 +815,7 @@ export function buildLibraryScene(
   });
 
   const decoInstanced = new THREE.InstancedMesh(decoGeo, decoMat, decoMatrices.length);
-  decoInstanced.castShadow = true;
+  decoInstanced.castShadow = false;
   decoInstanced.receiveShadow = true;
   decoMatrices.forEach((m, idx) => {
     decoInstanced.setMatrixAt(idx, m);
@@ -1014,10 +1014,8 @@ export function buildLibraryScene(
   rugTex.anisotropy = maxAnisotropy;
   const rugMat = track(
     disposables,
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshLambertMaterial({
       map: rugTex,
-      roughness: 0.96,
-      metalness: 0,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,

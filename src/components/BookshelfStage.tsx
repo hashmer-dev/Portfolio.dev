@@ -89,6 +89,8 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     const width = Math.max(container.clientWidth, 1);
     const height = Math.max(container.clientHeight, 1);
     const aspect = width / height;
+    const isCoarseMobile =
+      window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xefe3ce);
@@ -97,7 +99,6 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     const computeCameraSetup = (asp: number) => {
       const isNarrow = asp < 0.85;
       const fov = isNarrow ? 50 : 42;
-      // Fit the 6.3-unit wide central bookcase comfortably on portrait phones & widescreens
       const distance = isNarrow
         ? Math.min(13.2, Math.max(8.4, 5.2 / Math.max(asp, 0.42)))
         : Math.min(10.6, Math.max(7.9, 9.2 / Math.min(asp, 1.85)));
@@ -110,6 +111,12 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     const camera = new THREE.PerspectiveCamera(initial.fov, aspect, 0.1, 80);
     camera.position.set(0, initial.camY, initial.distance);
 
+    const targetPixelRatio = isSoftwareGl
+      ? 1
+      : isCoarseMobile
+        ? Math.min(window.devicePixelRatio, 1.25)
+        : Math.min(window.devicePixelRatio, 1.5);
+
     const renderer = new THREE.WebGLRenderer({
       antialias: !isSoftwareGl,
       powerPreference: 'high-performance',
@@ -117,10 +124,13 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(targetPixelRatio);
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Bake static shadows once at mount so phones never re-render the shadow pass every frame
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     container.appendChild(renderer.domElement);
 
     // Studio environment map for rich brass & wood specular reflections
@@ -129,47 +139,38 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     scene.environment = envTex;
     pmremGenerator.dispose();
 
-    // Warm sunlit library 3-point lighting rig
-    const hemiLight = new THREE.HemisphereLight(0xfef9c3, 0x8b5a2b, 0.85);
+    // Lean 2-light warm sunlit library rig (fast on mobile GPUs)
+    const hemiLight = new THREE.HemisphereLight(0xfef9c3, 0x9a6b32, 1.15);
     hemiLight.position.set(0, 14, 4);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.85);
+    const keyLight = new THREE.DirectionalLight(0xfff1d6, 1.75);
     keyLight.position.set(6.5, 9.5, 7.5);
     keyLight.castShadow = !isSoftwareGl;
     if (keyLight.castShadow) {
-      keyLight.shadow.mapSize.set(1024, 1024);
+      const shadowSize = isCoarseMobile ? 512 : 1024;
+      keyLight.shadow.mapSize.set(shadowSize, shadowSize);
       keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = 28;
-      keyLight.shadow.camera.left = -8;
-      keyLight.shadow.camera.right = 8;
-      keyLight.shadow.camera.top = 8;
-      keyLight.shadow.camera.bottom = -2;
-      keyLight.shadow.bias = -0.0005;
-      keyLight.shadow.normalBias = 0.02;
+      keyLight.shadow.camera.far = 26;
+      keyLight.shadow.camera.left = -7;
+      keyLight.shadow.camera.right = 7;
+      keyLight.shadow.camera.top = 7.5;
+      keyLight.shadow.camera.bottom = -1.5;
+      keyLight.shadow.bias = -0.0006;
+      keyLight.shadow.normalBias = 0.025;
     }
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.55);
-    fillLight.position.set(-7, 5, 5);
-    scene.add(fillLight);
-
-    const sconceLight = new THREE.PointLight(0xffcf7a, 3.2, 11, 1.8);
-    sconceLight.position.set(-2.3, 6.2, -0.35);
-    scene.add(sconceLight);
-
-    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), isCoarseMobile ? 2 : 4);
     const libraryAssets = buildLibraryScene(scene, maxAniso);
 
-    // Floating sunlit dust motes in the warm library air
-    const moteCount = 65;
+    // Floating sunlit dust motes (transform-only animation — zero GPU buffer re-uploads)
+    const moteCount = isCoarseMobile ? 32 : 52;
     const motePositions = new Float32Array(moteCount * 3);
-    const moteSeeds = new Float32Array(moteCount);
     for (let i = 0; i < moteCount; i++) {
-      motePositions[i * 3] = (Math.random() - 0.5) * 10.5;
-      motePositions[i * 3 + 1] = 0.8 + Math.random() * 5.6;
-      motePositions[i * 3 + 2] = -0.8 + Math.random() * 3.8;
-      moteSeeds[i] = Math.random() * Math.PI * 2;
+      motePositions[i * 3] = (Math.random() - 0.5) * 9.5;
+      motePositions[i * 3 + 1] = 0.9 + Math.random() * 5.2;
+      motePositions[i * 3 + 2] = -0.6 + Math.random() * 3.4;
     }
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
@@ -178,7 +179,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
       size: 0.14,
       map: moteTex,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.62,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
@@ -244,9 +245,9 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (pullingRef.current.book !== null) return;
+      if (event.pointerType !== 'mouse' || pullingRef.current.book !== null) return;
       const now = performance.now();
-      if (now - lastRaycastTime < 40) return;
+      if (now - lastRaycastTime < 60) return;
       lastRaycastTime = now;
 
       updatePointerFromEvent(event);
@@ -290,11 +291,18 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
       const h = Math.max(container.clientHeight, 1);
       const asp = w / h;
       const setup = computeCameraSetup(asp);
+      const mobileNow = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
       camera.fov = setup.fov;
       camera.aspect = asp;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(
+        isSoftwareGl
+          ? 1
+          : mobileNow
+            ? Math.min(window.devicePixelRatio, 1.25)
+            : Math.min(window.devicePixelRatio, 1.5)
+      );
       controls.target.set(0, setup.targetY, -0.85);
       camera.position.set(0, setup.camY, setup.distance);
       controls.update();
@@ -309,10 +317,20 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
 
     // Continuous lively animation loop with software-WebGL afterDraw pacing
     let disposed = false;
+    let isHidden = document.hidden;
     let frameId = 0;
     let lastTime = performance.now();
     const clockStart = lastTime;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const onVisibilityChange = () => {
+      isHidden = document.hidden;
+      if (!isHidden && !disposed) {
+        lastTime = performance.now();
+        tick();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
@@ -335,21 +353,17 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     }
 
     function tick() {
-      if (disposed) return;
+      if (disposed || isHidden) return;
       const now = performance.now();
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
       const elapsed = (now - clockStart) / 1000;
 
-      // Subtle living motion: slowly spin brass globe & float sunlit dust motes
+      // Subtle living motion: slowly spin brass globe & gently drift dust motes (zero buffer uploads)
       if (!prefersReducedMotion) {
         libraryAssets.globePivot.rotation.y = elapsed * 0.28;
-        const posAttr = moteGeo.getAttribute('position') as THREE.BufferAttribute;
-        for (let i = 0; i < moteCount; i++) {
-          const baseY = posAttr.getY(i);
-          posAttr.setY(i, baseY + Math.sin(elapsed * 0.7 + moteSeeds[i]) * 0.0018);
-        }
-        posAttr.needsUpdate = true;
+        dustMotes.position.y = Math.sin(elapsed * 0.45) * 0.16;
+        dustMotes.rotation.y = Math.sin(elapsed * 0.22) * 0.06;
       }
 
       // Smooth damped hover & click pull-out kinematics for every 3D book & scroll
@@ -428,6 +442,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
       disposed = true;
       cancelAnimationFrame(frameId);
       window.clearTimeout(frameId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);

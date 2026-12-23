@@ -15,7 +15,6 @@ import { NotebookTabItem, NotebookTabs } from './components/NotebookTabs';
 import { ProjectScrollView } from './components/ProjectScrollView';
 import { StickyNoteComposerModal } from './components/StickyNoteComposerModal';
 import { TopBar } from './components/TopBar';
-import { WelcomePopup } from './components/WelcomePopup';
 import { WorldTimePage } from './components/WorldTimePage';
 import { GuestbookNoteItem, YourWordsPage } from './components/YourWordsPage';
 import { CheckIcon } from './components/Icons';
@@ -46,7 +45,6 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [turningLeaf, setTurningLeaf] = useState<TurningLeafState | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [welcomeOpen, setWelcomeOpen] = useState<boolean>(true);
 
   // Your Words Firebase Auth & Notes state
   const [composerOpen, setComposerOpen] = useState<boolean>(false);
@@ -88,10 +86,6 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
     }, 3000);
-  }, []);
-
-  const handleEnterFromWelcome = useCallback(() => {
-    setWelcomeOpen(false);
   }, []);
 
   // Keep Firebase Auth state synced & sign in anonymously when opening Your Words
@@ -608,7 +602,7 @@ export default function App() {
   // Keyboard navigation: Left/Right arrows & 1-9 number keys
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (bookStage !== 'open' || composerOpen || welcomeOpen) return;
+      if (bookStage !== 'open' || composerOpen) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (
@@ -637,7 +631,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [bookStage, composerOpen, goToPage, handleNext, handlePrev, totalPages, welcomeOpen]);
+  }, [bookStage, composerOpen, goToPage, handleNext, handlePrev, totalPages]);
 
   // Mobile horizontal touch swipe gestures
   const handleTouchStart = (event: React.TouchEvent) => {
@@ -664,20 +658,17 @@ export default function App() {
 
   if (bookStage === 'shelf' || bookStage === 'pulling') {
     return (
-      <>
-        <BookshelfStage
-          pullingBook={bookStage === 'pulling' ? activeBook : null}
-          pullingScrollIndex={
-            bookStage === 'pulling' && activeBook === 'scrolls' ? activeScrollIndex : null
-          }
-          onPickPortfolio={() => handlePickBook('portfolio')}
-          onPickYourWords={() => handlePickBook('your-words')}
-          onPickDiary={() => handlePickBook('diary')}
-          onPickWorldTime={() => handlePickBook('world-time')}
-          onPickScroll={handlePickScroll}
-        />
-        <WelcomePopup isOpen={welcomeOpen} onEnter={handleEnterFromWelcome} />
-      </>
+      <BookshelfStage
+        pullingBook={bookStage === 'pulling' ? activeBook : null}
+        pullingScrollIndex={
+          bookStage === 'pulling' && activeBook === 'scrolls' ? activeScrollIndex : null
+        }
+        onPickPortfolio={() => handlePickBook('portfolio')}
+        onPickYourWords={() => handlePickBook('your-words')}
+        onPickDiary={() => handlePickBook('diary')}
+        onPickWorldTime={() => handlePickBook('world-time')}
+        onPickScroll={handlePickScroll}
+      />
     );
   }
 

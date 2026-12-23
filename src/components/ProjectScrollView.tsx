@@ -1,5 +1,6 @@
 import React from 'react';
 import { PROJECT_SCROLLS, ProjectScrollItem } from '../data/projectScrollsData';
+import { ComingSoonBeesScene } from './ComingSoonBeesScene';
 import { AgedInkSwoosh, ExternalArrowIcon, ScrollRollIcon, SparkleSigilIcon } from './Icons';
 
 interface ProjectScrollViewProps {
@@ -104,132 +105,146 @@ export const ProjectScrollView: React.FC<ProjectScrollViewProps> = ({
           </div>
         </div>
 
-        {/* Scrollable Case Study Content inside Rollers */}
-        <div
-          className={`relative z-10 flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 sm:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 ${
-            isOpeningScroll ? 'animate-scroll-ink-reveal' : ''
-          }`}
-        >
-          {/* Project Hero Header + Live Demo Link */}
-          <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-5">
-            <div className="space-y-1">
-              <div className="inline-block max-w-full">
-                <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#2B1810] leading-tight">
-                  {scroll.title}
-                </h1>
-                <div className="mt-1 w-full max-w-[300px]">
-                  <AgedInkSwoosh className="w-full h-2.5" />
-                </div>
-              </div>
-              <p className="text-xs sm:text-base font-semibold text-[#5C3419]">
-                {scroll.tagline}
-              </p>
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="font-mono-stamp text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#EFE0C1] border border-[#9A6B32]/50 text-[#452410]">
-                  {scroll.poweredBy}
-                </span>
-                <span className="font-mono-stamp text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FDF8EE] border border-[#9A6B32]/45 text-[#6B3A1B]">
-                  {scroll.aesthetic}
-                </span>
-              </div>
-            </div>
-
-            <a
-              href={scroll.liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 min-h-[42px] rounded-xl bg-[#3E2416] hover:bg-[#2B1810] text-[#FAF3E6] font-bold text-xs sm:text-sm shadow-[0_4px_0_#1D0F08] active:translate-y-0.5 transition-all whitespace-nowrap shrink-0 self-start"
-            >
-              <span>Live Demo</span>
-              <ExternalArrowIcon className="w-4 h-4" />
-            </a>
-          </header>
-
-          {/* Overview Card */}
-          <section
-            aria-label="Project Overview"
-            className="rounded-2xl bg-[#FFFDF9]/85 border border-[#C89B54]/60 p-4 sm:p-5 shadow-[0_6px_18px_-8px_rgba(62,36,22,0.16)] space-y-1.5"
+        {/* Scrollable Case Study Content OR Animated Coming Soon Scene inside Rollers */}
+        {scroll.status === 'coming-soon' ? (
+          <div
+            className={`relative z-10 flex-1 min-h-0 flex flex-col overflow-y-auto no-scrollbar ${
+              isOpeningScroll ? 'animate-scroll-ink-reveal' : ''
+            }`}
           >
-            <h2 className="font-mono-stamp text-[10px] sm:text-xs font-bold tracking-wider uppercase text-[#7C4D25]">
-              Overview
-            </h2>
-            <p className="text-xs sm:text-sm text-[#3B2314] leading-relaxed">{scroll.overview}</p>
-          </section>
-
-          {/* Key Features Grid */}
-          <section aria-label="Key Features" className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-mono-stamp text-[10px] sm:text-xs font-bold tracking-wider uppercase text-[#7C4D25]">
-                Key Features
-              </h2>
-              <span className="font-handwritten text-base sm:text-lg text-[#6B3A1B]">
-                Built from scratch ↗
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
-              {scroll.features.map((feat, idx) => (
-                <div
-                  key={feat.title}
-                  className={`rounded-xl border border-[#C89B54]/55 p-3.5 sm:p-4 space-y-1 ${
-                    idx === scroll.features.length - 1
-                      ? 'sm:col-span-2 bg-[#F5E6CC]/75'
-                      : 'bg-[#FFFBF2]/85'
-                  }`}
-                >
-                  <h3 className="text-xs sm:text-sm font-bold text-[#2B1810]">
-                    <span className="font-mono-stamp text-[#8B5A2B] mr-1.5">
-                      0{idx + 1}.
-                    </span>
-                    {feat.title}
-                  </h3>
-                  <p className="text-[11px] sm:text-xs text-[#4A2E1B] leading-relaxed">
-                    {feat.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Supported Languages (7) */}
-          <section aria-label="Supported Languages" className="space-y-2">
-            <h2 className="font-mono-stamp text-[10px] sm:text-xs font-bold tracking-wider uppercase text-[#7C4D25]">
-              Supported Languages ({scroll.languages.length})
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {scroll.languages.map((lang) => (
-                <span
-                  key={lang}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFE0C1]/90 border border-[#9A6B32]/50 text-[#2B1810] text-xs font-semibold shadow-[0_2px_0_rgba(120,74,34,0.18)]"
-                >
-                  <SparkleSigilIcon className="w-3 h-3 text-[#7C4D25] shrink-0" />
-                  <span>{lang}</span>
-                </span>
-              ))}
-            </div>
-          </section>
-
-          {/* Compact Portfolio Summary */}
-          <div className="rounded-xl bg-[#F4E4C6] border border-dashed border-[#8B5A2B]/65 p-3.5 sm:p-4 space-y-1">
-            <p className="font-mono-stamp text-[10px] font-bold tracking-wider uppercase text-[#6B3A1B]">
-              Project Summary
-            </p>
-            <p className="text-xs sm:text-sm text-[#2B1810] leading-relaxed">
-              {scroll.shortSummary}
-            </p>
-            <p className="pt-1 font-mono-stamp text-[11px] text-[#5C3419] break-all">
-              Live URL:{' '}
-              <a
-                href={scroll.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-2 font-semibold hover:text-[#2B1810]"
-              >
-                {scroll.liveUrl}
-              </a>
-            </p>
+            <ComingSoonBeesScene title={scroll.title} tagline={scroll.tagline} />
           </div>
-        </div>
+        ) : (
+          <div
+            className={`relative z-10 flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 sm:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 ${
+              isOpeningScroll ? 'animate-scroll-ink-reveal' : ''
+            }`}
+          >
+            {/* Project Hero Header + Live Demo Link */}
+            <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-5">
+              <div className="space-y-1">
+                <div className="inline-block max-w-full">
+                  <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#2B1810] leading-tight">
+                    {scroll.title}
+                  </h1>
+                  <div className="mt-1 w-full max-w-[300px]">
+                    <AgedInkSwoosh className="w-full h-2.5" />
+                  </div>
+                </div>
+                <p className="text-xs sm:text-base font-semibold text-[#5C3419]">
+                  {scroll.tagline}
+                </p>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="font-mono-stamp text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#EFE0C1] border border-[#9A6B32]/50 text-[#452410]">
+                    {scroll.poweredBy}
+                  </span>
+                  <span className="font-mono-stamp text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FDF8EE] border border-[#9A6B32]/45 text-[#6B3A1B]">
+                    {scroll.aesthetic}
+                  </span>
+                </div>
+              </div>
+
+              {scroll.liveUrl && (
+                <a
+                  href={scroll.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 min-h-[42px] rounded-xl bg-[#3E2416] hover:bg-[#2B1810] text-[#FAF3E6] font-bold text-xs sm:text-sm shadow-[0_4px_0_#1D0F08] active:translate-y-0.5 transition-all whitespace-nowrap shrink-0 self-start"
+                >
+                  <span>Live Demo</span>
+                  <ExternalArrowIcon className="w-4 h-4" />
+                </a>
+              )}
+            </header>
+
+            {/* Overview Card */}
+            <section
+              aria-label="Project Overview"
+              className="rounded-2xl bg-[#FFFDF9]/85 border border-[#C89B54]/60 p-4 sm:p-5 shadow-[0_6px_18px_-8px_rgba(62,36,22,0.16)] space-y-1.5"
+            >
+              <h2 className="font-mono-stamp text-[10px] sm:text-xs font-bold tracking-wider uppercase text-[#7C4D25]">
+                Overview
+              </h2>
+              <p className="text-xs sm:text-sm text-[#3B2314] leading-relaxed">{scroll.overview}</p>
+            </section>
+
+            {/* Key Features Grid */}
+            <section aria-label="Key Features" className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-mono-stamp text-[10px] sm:text-xs font-bold tracking-wider uppercase text-[#7C4D25]">
+                  Key Features
+                </h2>
+                <span className="font-handwritten text-base sm:text-lg text-[#6B3A1B]">
+                  Built from scratch ↗
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
+                {scroll.features.map((feat, idx) => (
+                  <div
+                    key={feat.title}
+                    className={`rounded-xl border border-[#C89B54]/55 p-3.5 sm:p-4 space-y-1 ${
+                      idx === scroll.features.length - 1
+                        ? 'sm:col-span-2 bg-[#F5E6CC]/75'
+                        : 'bg-[#FFFBF2]/85'
+                    }`}
+                  >
+                    <h3 className="text-xs sm:text-sm font-bold text-[#2B1810]">
+                      <span className="font-mono-stamp text-[#8B5A2B] mr-1.5">
+                        0{idx + 1}.
+                      </span>
+                      {feat.title}
+                    </h3>
+                    <p className="text-[11px] sm:text-xs text-[#4A2E1B] leading-relaxed">
+                      {feat.description}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Supported Languages (7) */}
+            <section aria-label="Supported Languages" className="space-y-2">
+              <h2 className="font-mono-stamp text-[10px] sm:text-xs font-bold tracking-wider uppercase text-[#7C4D25]">
+                Supported Languages ({scroll.languages.length})
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {scroll.languages.map((lang) => (
+                  <span
+                    key={lang}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFE0C1]/90 border border-[#9A6B32]/50 text-[#2B1810] text-xs font-semibold shadow-[0_2px_0_rgba(120,74,34,0.18)]"
+                  >
+                    <SparkleSigilIcon className="w-3 h-3 text-[#7C4D25] shrink-0" />
+                    <span>{lang}</span>
+                  </span>
+                ))}
+              </div>
+            </section>
+
+            {/* Compact Portfolio Summary */}
+            <div className="rounded-xl bg-[#F4E4C6] border border-dashed border-[#8B5A2B]/65 p-3.5 sm:p-4 space-y-1">
+              <p className="font-mono-stamp text-[10px] font-bold tracking-wider uppercase text-[#6B3A1B]">
+                Project Summary
+              </p>
+              <p className="text-xs sm:text-sm text-[#2B1810] leading-relaxed">
+                {scroll.shortSummary}
+              </p>
+              {scroll.liveUrl && (
+                <p className="pt-1 font-mono-stamp text-[11px] text-[#5C3419] break-all">
+                  Live URL:{' '}
+                  <a
+                    href={scroll.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2 font-semibold hover:text-[#2B1810]"
+                  >
+                    {scroll.liveUrl}
+                  </a>
+                </p>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bottom Wooden & Brass Scroll Roller */}

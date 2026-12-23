@@ -481,7 +481,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
 
       {/* LIBRARY PROJECTS SCROLL COMPILER (Holds rolled parchment scrolls for projects) */}
       <div
-        className={`relative z-30 mt-2.5 sm:mt-5 w-full max-w-[320px] sm:max-w-[540px] transition-opacity duration-300 ${
+        className={`relative z-30 mt-2.5 sm:mt-5 w-full max-w-[320px] sm:max-w-[640px] transition-opacity duration-300 ${
           isPullingAny && !isPullingScrolls ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
@@ -520,6 +520,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
             {PROJECT_SCROLLS.map((scroll, idx) => {
               const isSelectedScroll =
                 isPullingScrolls && (pullingScrollIndex === idx || pullingScrollIndex === null);
+              const isComingSoon = scroll.status === 'coming-soon';
               return (
                 <button
                   key={scroll.id}
@@ -527,7 +528,11 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
                   onClick={() => onPickScroll(idx)}
                   disabled={isPullingAny}
                   aria-label={`Unroll project scroll: ${scroll.title}`}
-                  className={`group relative flex-1 min-w-[200px] flex items-center justify-between gap-2.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-[#E7D0A7] via-[#FAF0DC] to-[#E7D0A7] border border-[#9A6B32] shadow-[inset_0_2px_4px_rgba(255,255,255,0.65),0_4px_10px_rgba(0,0,0,0.28)] transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E6B86A] ${
+                  className={`group relative flex-1 min-w-[200px] sm:min-w-[220px] flex items-center justify-between gap-2.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border shadow-[inset_0_2px_4px_rgba(255,255,255,0.65),0_4px_10px_rgba(0,0,0,0.28)] transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E6B86A] ${
+                    isComingSoon
+                      ? 'bg-gradient-to-r from-[#FDE68A] via-[#FEF9C3] to-[#FDE68A] border-[#B45309]'
+                      : 'bg-gradient-to-r from-[#E7D0A7] via-[#FAF0DC] to-[#E7D0A7] border-[#9A6B32]'
+                  } ${
                     isSelectedScroll
                       ? 'animate-scroll-rack-popout pointer-events-none z-40'
                       : isPullingScrolls
@@ -552,7 +557,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
                       </span>
                     </div>
                     <span className="font-handwritten text-xs sm:text-base font-bold text-[#6B3A1B] shrink-0 group-hover:translate-x-0.5 transition-transform">
-                      Unroll ↗
+                      {isComingSoon ? 'Soon ↗' : 'Unroll ↗'}
                     </span>
                   </div>
 

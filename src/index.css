@@ -652,6 +652,245 @@
     0 24px 50px -14px rgba(72, 42, 16, 0.28);
 }
 
+/* Under Construction Sign & Flying Bees Animations */
+@keyframes wingFlapFront {
+  0%,
+  100% {
+    transform: rotate(-16deg) scaleY(1);
+  }
+  50% {
+    transform: rotate(22deg) scaleY(0.42);
+  }
+}
+
+@keyframes wingFlapBack {
+  0%,
+  100% {
+    transform: rotate(12deg) scaleY(0.95);
+  }
+  50% {
+    transform: rotate(-24deg) scaleY(0.45);
+  }
+}
+
+@keyframes beeOrbit1 {
+  0% {
+    transform: translate(0px, 6px) rotate(6deg);
+  }
+  20% {
+    transform: translate(56px, -22px) rotate(-4deg);
+  }
+  42% {
+    transform: translate(22px, 18px) rotate(9deg);
+  }
+  65% {
+    transform: translate(-18px, -14px) rotate(-7deg);
+  }
+  84% {
+    transform: translate(16px, -28px) rotate(3deg);
+  }
+  100% {
+    transform: translate(0px, 6px) rotate(6deg);
+  }
+}
+
+@keyframes beeHoverSign {
+  0% {
+    transform: translate(0px, 0px) rotate(-5deg);
+  }
+  25% {
+    transform: translate(-24px, -18px) rotate(4deg);
+  }
+  50% {
+    transform: translate(-42px, 8px) rotate(-7deg);
+  }
+  75% {
+    transform: translate(-12px, 16px) rotate(5deg);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(-5deg);
+  }
+}
+
+@keyframes beeOrbit2 {
+  0% {
+    transform: translate(0px, 0px) rotate(-4deg);
+  }
+  28% {
+    transform: translate(44px, -28px) rotate(8deg);
+  }
+  55% {
+    transform: translate(86px, -6px) rotate(-5deg);
+  }
+  78% {
+    transform: translate(26px, 18px) rotate(6deg);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(-4deg);
+  }
+}
+
+@keyframes beeOrbit3 {
+  0% {
+    transform: translate(0px, 0px) rotate(5deg);
+  }
+  33% {
+    transform: translate(-28px, -34px) rotate(-9deg);
+  }
+  66% {
+    transform: translate(12px, -16px) rotate(7deg);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(5deg);
+  }
+}
+
+@keyframes beeBobTop {
+  0%,
+  100% {
+    transform: translate(-50%, 0px) rotate(-4deg);
+  }
+  25% {
+    transform: translate(calc(-50% + 48px), -14px) rotate(6deg);
+  }
+  50% {
+    transform: translate(calc(-50% + 0px), -22px) rotate(-2deg);
+  }
+  75% {
+    transform: translate(calc(-50% - 48px), -10px) rotate(-8deg);
+  }
+}
+
+@keyframes signSwayGentle {
+  0%,
+  100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes beaconPulseGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 6px 2px rgba(245, 158, 11, 0.45);
+    filter: brightness(0.95);
+  }
+  50% {
+    box-shadow: 0 0 22px 8px rgba(250, 204, 21, 0.85);
+    filter: brightness(1.22);
+  }
+}
+
+@keyframes pollenFloat {
+  0%,
+  100% {
+    transform: translateY(0px) translateX(0px);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-14px) translateX(8px);
+    opacity: 0.95;
+  }
+}
+
+@keyframes trailDashFlow {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -60;
+  }
+}
+
+@keyframes trailDashFlowReverse {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 60;
+  }
+}
+
+@keyframes coneSettle {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(1deg);
+  }
+}
+
+.animate-wing-flap-front {
+  animation: wingFlapFront 110ms ease-in-out infinite;
+}
+
+.animate-wing-flap-back {
+  animation: wingFlapBack 110ms ease-in-out infinite;
+}
+
+.animate-bee-orbit-1 {
+  animation: beeOrbit1 6.2s ease-in-out infinite;
+}
+
+.animate-bee-hover-sign {
+  animation: beeHoverSign 4.8s ease-in-out infinite;
+}
+
+.animate-bee-orbit-2 {
+  animation: beeOrbit2 7.1s ease-in-out infinite;
+}
+
+.animate-bee-orbit-3 {
+  animation: beeOrbit3 5.4s ease-in-out infinite;
+}
+
+.animate-bee-bob-top {
+  animation: beeBobTop 6.6s ease-in-out infinite;
+}
+
+.animate-sign-sway {
+  animation: signSwayGentle 4.2s ease-in-out infinite;
+}
+
+.animate-beacon-pulse {
+  animation: beaconPulseGlow 1.5s ease-in-out infinite;
+}
+
+.animate-beacon-pulse-delayed {
+  animation: beaconPulseGlow 1.5s ease-in-out 750ms infinite;
+}
+
+.animate-pollen-float-1 {
+  animation: pollenFloat 3.6s ease-in-out infinite;
+}
+
+.animate-pollen-float-2 {
+  animation: pollenFloat 4.4s ease-in-out 600ms infinite;
+}
+
+.animate-pollen-float-3 {
+  animation: pollenFloat 3.9s ease-in-out 1100ms infinite;
+}
+
+.animate-trail-dash {
+  animation: trailDashFlow 3.5s linear infinite;
+}
+
+.animate-trail-dash-reverse {
+  animation: trailDashFlowReverse 4.2s linear infinite;
+}
+
+.animate-cone-settle {
+  animation: coneSettle 3.8s ease-in-out infinite;
+}
+
+.animate-cone-settle-delayed {
+  animation: coneSettle 3.8s ease-in-out 1.4s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -673,7 +912,24 @@
   .animate-scroll-roller-top,
   .animate-scroll-roller-bottom,
   .animate-scroll-parchment-unfurl,
-  .animate-scroll-ink-reveal {
+  .animate-scroll-ink-reveal,
+  .animate-wing-flap-front,
+  .animate-wing-flap-back,
+  .animate-bee-orbit-1,
+  .animate-bee-hover-sign,
+  .animate-bee-orbit-2,
+  .animate-bee-orbit-3,
+  .animate-bee-bob-top,
+  .animate-sign-sway,
+  .animate-beacon-pulse,
+  .animate-beacon-pulse-delayed,
+  .animate-pollen-float-1,
+  .animate-pollen-float-2,
+  .animate-pollen-float-3,
+  .animate-trail-dash,
+  .animate-trail-dash-reverse,
+  .animate-cone-settle,
+  .animate-cone-settle-delayed {
     animation: none !important;
   }
   .bookmark-tab,

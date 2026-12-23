@@ -8,7 +8,8 @@ export interface ProjectScrollItem {
   scrollNumber: string;
   title: string;
   tagline: string;
-  liveUrl: string;
+  status?: 'live' | 'coming-soon';
+  liveUrl?: string;
   poweredBy: string;
   aesthetic: string;
   overview: string;
@@ -23,6 +24,7 @@ export const PROJECT_SCROLLS: ProjectScrollItem[] = [
     scrollNumber: '01',
     title: 'Creama & Quill Translator',
     tagline: 'AI Translation, Text Polishing & Multilingual Assistant',
+    status: 'live',
     liveUrl: 'https://creama-quil-translator-seven.vercel.app/',
     poweredBy: 'Meta Muse Spark (Custom API)',
     aesthetic: 'Espresso & Cream Claymorphism',
@@ -66,5 +68,19 @@ export const PROJECT_SCROLLS: ProjectScrollItem[] = [
       'Korean (한국어)',
       'Russian (Русский)',
     ],
+  },
+  {
+    id: 'chat-app',
+    scrollNumber: '02',
+    title: 'Chat App',
+    tagline: 'Real-Time Conversations — Coming Soon',
+    status: 'coming-soon',
+    poweredBy: 'Under Construction',
+    aesthetic: 'In Active Workshop',
+    overview:
+      'Our busy little bees are still building and polishing this Chat App right now. Check back soon for the full launch!',
+    shortSummary: 'Chat App is currently under construction and coming soon.',
+    features: [],
+    languages: [],
   },
 ];

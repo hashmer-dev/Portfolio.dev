@@ -151,6 +151,7 @@ export interface BookCoverOptions {
   titleColor: string;
   isHandwritten?: boolean;
   isAged?: boolean;
+  isWinter?: boolean;
 }
 
 export function createBookCoverTexture(
@@ -169,7 +170,52 @@ export function createBookCoverTexture(
   ctx.save();
   ctx.scale(2, 2);
 
-  if (opts.isAged) {
+  if (opts.isWinter) {
+    const vig = ctx.createRadialGradient(256, 340, 40, 256, 352, 420);
+    vig.addColorStop(0, 'rgba(186,230,253,0.32)');
+    vig.addColorStop(0.55, 'rgba(56,189,248,0.12)');
+    vig.addColorStop(1, 'rgba(2,12,27,0.58)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, 512, 704);
+
+    // Subtle crisp frost crystal stars across dark navy cover
+    ctx.fillStyle = 'rgba(224,242,254,0.65)';
+    const stars = [
+      [78, 86, 4], [430, 92, 3.5], [104, 520, 3], [412, 510, 4],
+      [68, 300, 2.5], [446, 318, 2.5], [160, 170, 2.5], [358, 166, 2.5],
+      [256, 540, 3.5], [190, 560, 2], [326, 558, 2],
+    ];
+    stars.forEach(([sx, sy, r]) => {
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Ornate geometric crystal snowflake above the title card
+    ctx.save();
+    ctx.translate(256, 176);
+    ctx.strokeStyle = '#BAE6FD';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (let a = 0; a < 6; a++) {
+      ctx.save();
+      ctx.rotate((a * Math.PI) / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -34);
+      ctx.moveTo(0, -20);
+      ctx.lineTo(-9, -29);
+      ctx.moveTo(0, -20);
+      ctx.lineTo(9, -29);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#E0F2FE';
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  } else if (opts.isAged) {
     const vig = ctx.createRadialGradient(256, 352, 80, 256, 352, 420);
     vig.addColorStop(0, 'rgba(255,244,220,0.18)');
     vig.addColorStop(1, 'rgba(72,40,14,0.38)');
@@ -196,17 +242,18 @@ export function createBookCoverTexture(
   ctx.strokeRect(38, 38, 436, 628);
   ctx.globalAlpha = 1;
 
+  // Ornate geometric crystal snowflake above the title card (for winter cover)
   ctx.fillStyle = opts.accentColor;
   ctx.font = '800 30px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(opts.labelTop, 256, 112);
+  ctx.fillText(opts.labelTop, 256, opts.isWinter ? 94 : 112);
 
   ctx.strokeStyle = opts.accentColor;
   ctx.globalAlpha = 0.65;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(110, 138);
-  ctx.lineTo(402, 138);
+  ctx.moveTo(110, opts.isWinter ? 118 : 138);
+  ctx.lineTo(402, opts.isWinter ? 118 : 138);
   ctx.stroke();
   ctx.globalAlpha = 1;
 
@@ -214,24 +261,26 @@ export function createBookCoverTexture(
   ctx.strokeStyle = opts.borderColor;
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.roundRect(54, 206, 404, 268, 26);
+  ctx.roundRect(54, opts.isWinter ? 216 : 206, 404, opts.isWinter ? 262 : 268, 26);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = opts.accentColor;
   ctx.font = '800 25px "JetBrains Mono", monospace';
-  ctx.fillText(opts.subtitle.toUpperCase(), 256, 272);
+  ctx.fillText(opts.subtitle.toUpperCase(), 256, opts.isWinter ? 276 : 272);
 
   ctx.fillStyle = opts.titleColor;
   if (opts.isHandwritten) {
     ctx.font = 'bold 82px "Caveat", cursive';
+  } else if (opts.isWinter) {
+    ctx.font = '800 50px "Plus Jakarta Sans", sans-serif';
   } else {
     ctx.font = '800 62px "Plus Jakarta Sans", sans-serif';
   }
   const words = opts.title.split(' ');
   if (words.length >= 2 && opts.title.length > 10) {
-    ctx.fillText(words[0], 256, 350);
-    ctx.fillText(words.slice(1).join(' '), 256, 416);
+    ctx.fillText(words[0], 256, opts.isWinter ? 352 : 350);
+    ctx.fillText(words.slice(1).join(' '), 256, opts.isWinter ? 414 : 416);
   } else {
     ctx.fillText(opts.title, 256, 382);
   }
@@ -244,7 +293,7 @@ export function createBookCoverTexture(
   ctx.quadraticCurveTo(256, 462, 364, 440);
   ctx.stroke();
 
-  ctx.fillStyle = opts.titleColor;
+  ctx.fillStyle = opts.isWinter ? '#E0F2FE' : opts.titleColor;
   ctx.font = '800 27px "Plus Jakarta Sans", sans-serif';
   ctx.fillText(opts.footer, 256, 592);
 

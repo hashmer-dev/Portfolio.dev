@@ -10,19 +10,24 @@ import {
   FountainPenIcon,
   QuillFeatherIcon,
   ScrollRollIcon,
+  SnowflakeIcon,
   SparkleSigilIcon,
 } from './Icons';
 
-export type BookId = 'portfolio' | 'your-words' | 'diary' | 'world-time' | 'scrolls';
+export type BookId = 'portfolio' | 'your-words' | 'winter' | 'diary' | 'world-time' | 'scrolls';
 
 interface BookshelfStageProps {
   pullingBook: BookId | null;
   pullingScrollIndex?: number | null;
+  returningBook?: BookId | null;
+  paused?: boolean;
   onPickPortfolio: () => void;
   onPickYourWords: () => void;
+  onPickWinter: () => void;
   onPickDiary: () => void;
   onPickWorldTime: () => void;
   onPickScroll: (scrollIndex: number) => void;
+  onReturnComplete?: () => void;
 }
 
 const _pointer = new THREE.Vector2();
@@ -64,6 +69,48 @@ function playSwitchClick(turningOff: boolean) {
   }
 }
 
+function playBookSlam() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+
+    // Crisp hardcover page clap burst
+    const len = Math.floor(ctx.sampleRate * 0.09);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.018));
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.frequency.value = 620;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.26, now);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    src.connect(flt);
+    flt.connect(ng);
+    ng.connect(ctx.destination);
+    src.start(now);
+
+    window.setTimeout(() => ctx.close().catch(() => {}), 300);
+  } catch {
+    // Ignore audio errors when blocked
+  }
+}
+
 function detectSoftwareGl(): boolean {
   try {
     const probe = document.createElement('canvas').getContext('webgl2');
@@ -81,40 +128,64 @@ function detectSoftwareGl(): boolean {
 export const BookshelfStage: React.FC<BookshelfStageProps> = ({
   pullingBook,
   pullingScrollIndex = null,
+  returningBook = null,
+  paused = false,
   onPickPortfolio,
   onPickYourWords,
+  onPickWinter,
   onPickDiary,
   onPickWorldTime,
   onPickScroll,
+  onReturnComplete,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const returnFlashRef = useRef<HTMLDivElement | null>(null);
   const [hoveredInfo, setHoveredInfo] = useState<{ label: string; subtitle: string; isSwitch?: boolean } | null>(null);
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
   const [lightsOff, setLightsOff] = useState<boolean>(false);
   const lightsOffRef = useRef<boolean>(false);
+  const pausedRef = useRef<boolean>(paused);
+  const wakeLoopRef = useRef<(() => void) | null>(null);
+  pausedRef.current = paused;
+
+  useEffect(() => {
+    if (!paused) {
+      wakeLoopRef.current?.();
+    }
+  }, [paused]);
 
   const callbacksRef = useRef({
     onPickPortfolio,
     onPickYourWords,
+    onPickWinter,
     onPickDiary,
     onPickWorldTime,
     onPickScroll,
+    onReturnComplete,
   });
   callbacksRef.current = {
     onPickPortfolio,
     onPickYourWords,
+    onPickWinter,
     onPickDiary,
     onPickWorldTime,
     onPickScroll,
+    onReturnComplete,
   };
 
-  const pullingRef = useRef<{ book: BookId | null; scrollIndex: number | null }>({
+  const pullingRef = useRef<{
+    book: BookId | null;
+    scrollIndex: number | null;
+    returning: BookId | null;
+  }>({
     book: pullingBook,
     scrollIndex: pullingScrollIndex,
+    returning: returningBook,
   });
   pullingRef.current = {
     book: pullingBook,
     scrollIndex: pullingScrollIndex,
+    returning: returningBook,
   };
 
   useEffect(() => {
@@ -149,7 +220,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
 
     const targetPixelRatio = isSoftwareGl
       ? 1
-      : Math.min(window.devicePixelRatio, 2);
+      : Math.min(window.devicePixelRatio, isCoarseMobile ? 1.5 : 2);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: !isSoftwareGl,
@@ -262,13 +333,15 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
         }
         return;
       }
-      if (pullingRef.current.book !== null) return;
+      if (pullingRef.current.book !== null || pullingRef.current.returning !== null) return;
       if (meta.kind === 'scroll') {
         callbacksRef.current.onPickScroll(meta.scrollIndex ?? 0);
       } else if (meta.id === 'portfolio') {
         callbacksRef.current.onPickPortfolio();
       } else if (meta.id === 'your-words') {
         callbacksRef.current.onPickYourWords();
+      } else if (meta.id === 'winter') {
+        callbacksRef.current.onPickWinter();
       } else if (meta.id === 'diary') {
         callbacksRef.current.onPickDiary();
       } else if (meta.id === 'world-time') {
@@ -277,7 +350,11 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse' || pullingRef.current.book !== null) return;
+      if (
+        event.pointerType !== 'mouse' ||
+        pullingRef.current.book !== null ||
+        pullingRef.current.returning !== null
+      ) return;
       const now = performance.now();
       if (now - lastRaycastTime < 60) return;
       lastRaycastTime = now;
@@ -349,12 +426,24 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     let lastTime = performance.now();
     const clockStart = lastTime;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let returnAnimTime = 0;
+    let returnSlamPlayed = false;
+    let returnDoneFired = false;
+    let activeReturningId: BookId | null = null;
+    let lastBaseCamPos: THREE.Vector3 | null = null;
+
+    let loopRunning = false;
+    const wakeLoop = () => {
+      if (disposed || isHidden || pausedRef.current || loopRunning) return;
+      lastTime = performance.now();
+      tick();
+    };
+    wakeLoopRef.current = wakeLoop;
 
     const onVisibilityChange = () => {
       isHidden = document.hidden;
-      if (!isHidden && !disposed) {
-        lastTime = performance.now();
-        tick();
+      if (!isHidden && !disposed && !pausedRef.current) {
+        wakeLoop();
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -380,7 +469,11 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     }
 
     function tick() {
-      if (disposed || isHidden) return;
+      if (disposed || isHidden || pausedRef.current) {
+        loopRunning = false;
+        return;
+      }
+      loopRunning = true;
       const now = performance.now();
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
@@ -434,18 +527,51 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
         dt
       );
 
-      // Smooth damped hover & click pull-out kinematics for every 3D book & scroll (switch stays mounted!)
+      // Smooth damped hover, pull-out, and dramatic book-close-and-return-to-shelf animation
       const pulling = pullingRef.current;
+
+      // Track start of return-to-shelf sequence
+      if (pulling.returning !== activeReturningId) {
+        activeReturningId = pulling.returning;
+        returnAnimTime = 0;
+        returnSlamPlayed = false;
+        returnDoneFired = false;
+        if (activeReturningId) {
+          lastBaseCamPos = camera.position.clone();
+          // Place returning book right in front of the viewer with its cover wide open!
+          const target = libraryAssets.interactives.find((i) => i.id === activeReturningId);
+          if (target) {
+            target.group.position.set(0, 2.25, 3.3);
+            target.group.rotation.set(0.08, 0, 0);
+            target.group.scale.set(1.52, 1.52, 1.52);
+            if (target.frontCoverPivot) target.frontCoverPivot.rotation.y = -2.5;
+            if (target.innerGlowMat) target.innerGlowMat.opacity = 0.92;
+          }
+        }
+      }
+
+      if (activeReturningId) {
+        returnAnimTime += dt;
+        // Snap the incoming white blast flash away rapidly for instant teleport-back feel
+        if (returnFlashRef.current) {
+          returnFlashRef.current.style.opacity = String(Math.max(0, 1 - returnAnimTime / 0.24));
+        }
+      } else if (returnFlashRef.current) {
+        returnFlashRef.current.style.opacity = '0';
+      }
+
       libraryAssets.interactives.forEach((item) => {
         if (item.kind === 'switch') return;
 
+        const isReturningThis = activeReturningId !== null && item.id === activeReturningId;
         const isPullingThis =
+          !isReturningThis &&
           pulling.book !== null &&
           item.id === pulling.book &&
           (item.kind === 'book' ||
             item.scrollIndex === pulling.scrollIndex ||
             pulling.scrollIndex === null);
-        const isHovered = !pulling.book && hoveredMeta === item;
+        const isHovered = !pulling.book && !activeReturningId && hoveredMeta === item;
 
         item.hoverAmount = THREE.MathUtils.damp(
           item.hoverAmount,
@@ -454,8 +580,77 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
           dt
         );
 
-        if (isPullingThis) {
-          _targetPos.set(0, item.kind === 'scroll' ? 2.5 : 2.15, 2.95);
+        if (isReturningThis) {
+          const rt = returnAnimTime;
+          if (rt < 1.15) {
+            // Stage 1: Hover open while frost glow dims, then snap the 3D front cover SHUT!
+            const closeP = Math.min(1, Math.max(0, (rt - 0.35) / 0.72));
+            const snapEase = closeP * closeP * closeP;
+            item.group.position.set(0, 2.25 + Math.sin(rt * 3) * 0.04, 3.3);
+            item.group.rotation.set(0.08 * (1 - closeP), 0, 0);
+            item.group.scale.set(1.52, 1.52, 1.52);
+            if (item.frontCoverPivot) {
+              item.frontCoverPivot.rotation.y = -2.5 * (1 - snapEase);
+            }
+            if (item.innerGlowMat) {
+              item.innerGlowMat.opacity = Math.max(0, 0.92 * (1 - closeP * 1.15));
+            }
+            if (closeP >= 0.96 && !returnSlamPlayed) {
+              returnSlamPlayed = true;
+              playBookSlam();
+            }
+          } else if (rt < 1.85) {
+            // Stage 2: Quick celebratory spin flourish with subtle upward float
+            const sp = (rt - 1.15) / 0.7;
+            const easedSp = 1 - Math.pow(1 - sp, 3);
+            item.group.position.set(0, 2.25 + Math.sin(sp * Math.PI) * 0.48, 3.3 - sp * 0.35);
+            item.group.rotation.set(0, easedSp * Math.PI * 2, Math.sin(sp * Math.PI) * 0.12);
+            item.group.scale.setScalar(1.52 - sp * 0.08);
+            if (item.frontCoverPivot) item.frontCoverPivot.rotation.y = 0;
+            if (item.innerGlowMat) item.innerGlowMat.opacity = 0;
+          } else {
+            // Stage 3: Curved parabolic glide right back onto its center shelf slot!
+            const ap = Math.min(1, (rt - 1.85) / 1.15);
+            const easedAp = ap < 0.5 ? 2 * ap * ap : 1 - Math.pow(-2 * ap + 2, 2) / 2;
+            const arcLift = Math.sin(ap * Math.PI) * 0.95;
+            item.group.position.set(
+              THREE.MathUtils.lerp(0, item.basePos.x, easedAp),
+              THREE.MathUtils.lerp(2.25, item.basePos.y, easedAp) + arcLift,
+              THREE.MathUtils.lerp(2.95, item.basePos.z, easedAp)
+            );
+            item.group.rotation.set(
+              0,
+              THREE.MathUtils.lerp(0, item.baseRot.y, easedAp),
+              Math.sin(ap * Math.PI) * -0.06
+            );
+            const sc = THREE.MathUtils.lerp(1.44, 1.0, easedAp);
+            item.group.scale.set(sc, sc, sc);
+            if (item.frontCoverPivot) item.frontCoverPivot.rotation.y = 0;
+            if (item.innerGlowMat) item.innerGlowMat.opacity = 0;
+
+            if (ap >= 1 && !returnDoneFired) {
+              returnDoneFired = true;
+              if (lastBaseCamPos) {
+                camera.position.copy(lastBaseCamPos);
+                lastBaseCamPos = null;
+              }
+              callbacksRef.current.onReturnComplete?.();
+            }
+          }
+
+          // Micro impact jolt on camera right as the cover slams shut
+          if (lastBaseCamPos && rt >= 1.02 && rt < 1.32) {
+            const amp = (1 - (rt - 1.02) / 0.3) * 0.14;
+            camera.position.set(
+              lastBaseCamPos.x + (Math.random() - 0.5) * amp,
+              lastBaseCamPos.y + (Math.random() - 0.5) * amp,
+              lastBaseCamPos.z
+            );
+          } else if (lastBaseCamPos && rt >= 1.32) {
+            camera.position.copy(lastBaseCamPos);
+          }
+        } else if (isPullingThis) {
+          _targetPos.set(0, item.kind === 'scroll' ? 2.5 : 2.15, item.id === 'winter' ? 3.2 : 2.95);
           _targetRot.set(0, 0, 0);
           item.group.position.x = THREE.MathUtils.damp(item.group.position.x, _targetPos.x, 4.5, dt);
           item.group.position.y = THREE.MathUtils.damp(item.group.position.y, _targetPos.y, 4.5, dt);
@@ -464,6 +659,12 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
           item.group.scale.x = THREE.MathUtils.damp(item.group.scale.x, 1.38, 4.5, dt);
           item.group.scale.y = THREE.MathUtils.damp(item.group.scale.y, 1.38, 4.5, dt);
           item.group.scale.z = THREE.MathUtils.damp(item.group.scale.z, 1.38, 4.5, dt);
+          if (item.id === 'winter' && item.frontCoverPivot) {
+            item.frontCoverPivot.rotation.y = THREE.MathUtils.damp(item.frontCoverPivot.rotation.y, -2.35, 3.8, dt);
+            if (item.innerGlowMat) {
+              item.innerGlowMat.opacity = THREE.MathUtils.damp(item.innerGlowMat.opacity, 0.9, 4.2, dt);
+            }
+          }
         } else {
           const floatOffset = prefersReducedMotion ? 0 : Math.sin(elapsed * 1.4 + item.basePos.x) * 0.015;
           const liftY = item.hoverAmount * 0.18 + floatOffset;
@@ -482,20 +683,28 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
             8,
             dt
           );
+          item.group.rotation.x = THREE.MathUtils.damp(item.group.rotation.x, 0, 8, dt);
           item.group.rotation.y = THREE.MathUtils.damp(
             item.group.rotation.y,
             item.baseRot.y + tiltY,
             8,
             dt
           );
+          item.group.rotation.z = THREE.MathUtils.damp(item.group.rotation.z, 0, 8, dt);
           item.group.scale.x = THREE.MathUtils.damp(item.group.scale.x, 1 + item.hoverAmount * 0.06, 8, dt);
           item.group.scale.y = THREE.MathUtils.damp(item.group.scale.y, 1 + item.hoverAmount * 0.06, 8, dt);
           item.group.scale.z = THREE.MathUtils.damp(item.group.scale.z, 1 + item.hoverAmount * 0.06, 8, dt);
+          if (item.frontCoverPivot) {
+            item.frontCoverPivot.rotation.y = THREE.MathUtils.damp(item.frontCoverPivot.rotation.y, 0, 8, dt);
+          }
+          if (item.innerGlowMat) {
+            item.innerGlowMat.opacity = THREE.MathUtils.damp(item.innerGlowMat.opacity, 0, 8, dt);
+          }
         }
 
         if (item.accentMesh) {
           const mat = item.accentMesh.material as THREE.MeshBasicMaterial;
-          mat.opacity = isPullingThis ? 0 : item.hoverAmount * 0.42;
+          mat.opacity = isPullingThis || isReturningThis ? 0 : item.hoverAmount * 0.42;
         }
       });
 
@@ -510,6 +719,8 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
 
     return () => {
       disposed = true;
+      loopRunning = false;
+      wakeLoopRef.current = null;
       cancelAnimationFrame(frameId);
       window.clearTimeout(frameId);
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -528,7 +739,7 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
     };
   }, []);
 
-  const isPullingAny = pullingBook !== null;
+  const isPullingAny = pullingBook !== null || returningBook !== null;
 
   return (
     <div
@@ -634,6 +845,16 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
 
               <button
                 type="button"
+                onClick={onPickWinter}
+                disabled={isPullingAny}
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#0F294A] hover:bg-[#173B6A] border border-[#38BDF8]/80 text-[#E0F2FE] text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+              >
+                <SnowflakeIcon className="w-3.5 h-3.5 text-[#7DD3FC] shrink-0" />
+                <span>Winter</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={onPickDiary}
                 disabled={isPullingAny}
                 className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#EFE0C1] hover:bg-[#E2C899] border border-[#7C4D25]/65 text-[#2B1810] text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
@@ -674,6 +895,12 @@ export const BookshelfStage: React.FC<BookshelfStageProps> = ({
           </nav>
         )}
       </div>
+
+      {/* Incoming Whiteout Frost Blast Fade-Out Overlay (when returning from Chronicles of Winter) */}
+      <div
+        ref={returnFlashRef}
+        className="pointer-events-none fixed inset-0 z-50 bg-[#F0F9FF] opacity-0"
+      />
     </div>
   );
 };

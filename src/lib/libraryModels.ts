@@ -15,7 +15,7 @@ import {
 
 export interface InteractiveTargetMeta {
   kind: 'book' | 'scroll' | 'switch';
-  id: 'portfolio' | 'your-words' | 'diary' | 'world-time' | 'scrolls' | 'light-switch';
+  id: 'portfolio' | 'your-words' | 'winter' | 'diary' | 'world-time' | 'scrolls' | 'light-switch';
   scrollIndex?: number;
   label: string;
   subtitle: string;
@@ -25,6 +25,8 @@ export interface InteractiveTargetMeta {
   hitMesh: THREE.Mesh;
   hoverAmount: number;
   accentMesh?: THREE.Mesh;
+  frontCoverPivot?: THREE.Group;
+  innerGlowMat?: THREE.MeshBasicMaterial;
 }
 
 export interface LibrarySceneAssets {
@@ -39,7 +41,7 @@ export interface LibrarySceneAssets {
 }
 
 const BOOK_COVERS: Record<
-  'portfolio' | 'your-words' | 'diary' | 'world-time',
+  'portfolio' | 'your-words' | 'winter' | 'diary' | 'world-time',
   {
     spineTop: string;
     spineBottom: string;
@@ -95,6 +97,30 @@ const BOOK_COVERS: Record<
       accentColor: '#0369A1',
       cardBg: '#FEF9C3',
       titleColor: '#0F172A',
+    },
+  },
+  winter: {
+    spineTop: '#0284C7',
+    spineBottom: '#08172E',
+    spineBand: '#BAE6FD',
+    spineText: '#E0F2FE',
+    spineTitle: 'Chronicles of Winter',
+    ribbonColor: 0x38bdf8,
+    pageTint: '#E0F2FE',
+    pageLine: '#7DD3FC',
+    hasBrassCorners: true,
+    cover: {
+      bgTop: '#0F294A',
+      bgBottom: '#030A18',
+      borderColor: '#38BDF8',
+      labelTop: 'REALM IV',
+      title: 'Chronicles of Winter',
+      subtitle: '3D Portal',
+      footer: 'Enter the Snow Forest',
+      accentColor: '#7DD3FC',
+      cardBg: 'rgba(12, 34, 62, 0.92)',
+      titleColor: '#F0F9FF',
+      isWinter: true,
     },
   },
   diary: {
@@ -155,15 +181,19 @@ function track<T extends { dispose: () => void }>(
 }
 
 function buildInteractive3DBook(
-  id: 'portfolio' | 'your-words' | 'diary' | 'world-time',
+  id: 'portfolio' | 'your-words' | 'winter' | 'diary' | 'world-time',
   maxAnisotropy: number,
   brassMat: THREE.MeshStandardMaterial,
   disposables: Array<{ dispose: () => void }>
-): THREE.Group {
+): {
+  group: THREE.Group;
+  frontCoverPivot: THREE.Group;
+  innerGlowMat?: THREE.MeshBasicMaterial;
+} {
   const spec = BOOK_COVERS[id];
   const group = new THREE.Group();
-  const bookW = 1.02;
-  const bookH = 1.46;
+  const bookW = 0.94;
+  const bookH = 1.44;
   const bookD = 0.28;
   const coverThick = 0.032;
 
@@ -233,14 +263,37 @@ function buildInteractive3DBook(
   pagesMesh.receiveShadow = true;
   inner.add(pagesMesh);
 
-  // 2. Front Cover Board
+  // Exposed inner glowing portal page inside Chronicles of Winter when cover swings open
+  let innerGlowMat: THREE.MeshBasicMaterial | undefined;
+  if (id === 'winter') {
+    innerGlowMat = track(
+      disposables,
+      new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0,
+      })
+    );
+    const glowPlane = new THREE.Mesh(
+      track(disposables, new THREE.PlaneGeometry(bookW - 0.14, bookH - 0.14)),
+      innerGlowMat
+    );
+    glowPlane.position.set(0.02, 0, bookD / 2 - coverThick + 0.004);
+    inner.add(glowPlane);
+  }
+
+  // 2. Hinged Front Cover Board (pivots along the spine edge so it can visibly swing open and slam shut)
+  const frontCoverPivot = new THREE.Group();
+  frontCoverPivot.position.set(-bookW / 2 + 0.015, 0, bookD / 2 - coverThick / 2);
+  inner.add(frontCoverPivot);
+
   const coverGeo = track(disposables, new THREE.BoxGeometry(bookW, bookH, coverThick));
   const frontMats = [boardColorMat, boardColorMat, boardColorMat, boardColorMat, coverFrontMat, boardColorMat];
   const frontCover = new THREE.Mesh(coverGeo, frontMats);
-  frontCover.position.z = bookD / 2 - coverThick / 2;
+  frontCover.position.set(bookW / 2 - 0.015, 0, 0);
   frontCover.castShadow = true;
   frontCover.receiveShadow = true;
-  inner.add(frontCover);
+  frontCoverPivot.add(frontCover);
 
   // 3. Back Cover Board
   const backCover = new THREE.Mesh(coverGeo, boardColorMat);
@@ -265,24 +318,24 @@ function buildInteractive3DBook(
     inner.add(band);
   });
 
-  // 6. Optional Brass Corner Guards on Magic Diary
+  // 6. Optional Brass Corner Guards on hinged cover (Magic Diary & Chronicles of Winter)
   if (spec.hasBrassCorners) {
-    const cornerGeo = track(disposables, new THREE.BoxGeometry(0.11, 0.11, coverThick + 0.016));
+    const cornerGeo = track(disposables, new THREE.BoxGeometry(0.1, 0.1, coverThick + 0.016));
     const topR = new THREE.Mesh(cornerGeo, brassMat);
-    topR.position.set(bookW / 2 - 0.05, bookH / 2 - 0.05, bookD / 2 - coverThick / 2);
+    topR.position.set(bookW - 0.065, bookH / 2 - 0.05, 0);
     const botR = new THREE.Mesh(cornerGeo, brassMat);
-    botR.position.set(bookW / 2 - 0.05, -bookH / 2 + 0.05, bookD / 2 - coverThick / 2);
-    inner.add(topR, botR);
+    botR.position.set(bookW - 0.065, -bookH / 2 + 0.05, 0);
+    frontCoverPivot.add(topR, botR);
   }
 
   // 7. Hanging Bookmark Ribbon Tail below book pages
-  const ribbonGeo = track(disposables, new THREE.PlaneGeometry(0.08, 0.16));
+  const ribbonGeo = track(disposables, new THREE.PlaneGeometry(0.075, 0.15));
   const ribbon = new THREE.Mesh(ribbonGeo, ribbonMat);
-  ribbon.position.set(0.18, -bookH / 2 + 0.06, bookD / 2 + 0.01);
+  ribbon.position.set(0.16, -bookH / 2 + 0.06, bookD / 2 + 0.01);
   ribbon.rotation.z = -0.06;
   inner.add(ribbon);
 
-  return group;
+  return { group, frontCoverPivot, innerGlowMat };
 }
 
 function buildInteractive3DScroll(
@@ -957,19 +1010,20 @@ export function buildLibraryScene(
   ladder.rotation.x = -0.18;
   scene.add(ladder);
 
-  // --- 4 INTERACTIVE 3D HERO BOOKS (Middle Shelf: top surface y = 1.98) ---
+  // --- 5 INTERACTIVE 3D HERO BOOKS (Middle Shelf: top surface y = 1.98) ---
   const heroShelfY = 1.98;
   const heroBooksSpec: Array<{
-    id: 'portfolio' | 'your-words' | 'diary' | 'world-time';
+    id: 'portfolio' | 'your-words' | 'winter' | 'diary' | 'world-time';
     label: string;
     subtitle: string;
     x: number;
     rotY: number;
   }> = [
-    { id: 'portfolio', label: 'Portfolio', subtitle: 'Journal · 7 Pages', x: -2.07, rotY: 0.14 },
-    { id: 'your-words', label: 'Your Words', subtitle: 'Guestbook Notes', x: -0.69, rotY: 0.05 },
-    { id: 'diary', label: 'Magic Diary', subtitle: 'Old Parchment AI', x: 0.69, rotY: -0.05 },
-    { id: 'world-time', label: 'World Time', subtitle: '8 Countries Atlas', x: 2.07, rotY: -0.14 },
+    { id: 'portfolio', label: 'Portfolio', subtitle: 'Journal · 7 Pages', x: -2.28, rotY: 0.14 },
+    { id: 'your-words', label: 'Your Words', subtitle: 'Guestbook Notes', x: -1.14, rotY: 0.07 },
+    { id: 'winter', label: 'Chronicles of Winter', subtitle: '3D Portal Experience', x: 0, rotY: 0 },
+    { id: 'diary', label: 'Magic Diary', subtitle: 'Old Parchment AI', x: 1.14, rotY: -0.07 },
+    { id: 'world-time', label: 'World Time', subtitle: '8 Countries Atlas', x: 2.28, rotY: -0.14 },
   ];
 
   const invisibleHitMat = track(
@@ -985,26 +1039,32 @@ export function buildLibraryScene(
   track(disposables, glowRingMatBase);
 
   heroBooksSpec.forEach((b) => {
-    const bookGroup = buildInteractive3DBook(b.id, maxAnisotropy, brassMat, disposables);
+    const { group: bookGroup, frontCoverPivot, innerGlowMat } = buildInteractive3DBook(
+      b.id,
+      maxAnisotropy,
+      brassMat,
+      disposables
+    );
     const basePos = new THREE.Vector3(b.x, heroShelfY, -0.92);
     const baseRot = new THREE.Euler(0, b.rotY, 0);
     bookGroup.position.copy(basePos);
     bookGroup.rotation.copy(baseRot);
     scene.add(bookGroup);
 
-    // Subtle shelf-level hover glow pad
+    // Subtle shelf-level hover glow pad (frost-cyan glow under Chronicles of Winter!)
     const glowMat = glowRingMatBase.clone();
+    if (b.id === 'winter') glowMat.color.setHex(0x38bdf8);
     track(disposables, glowMat);
     const glowPad = new THREE.Mesh(
-      track(disposables, new THREE.PlaneGeometry(1.18, 0.56)),
+      track(disposables, new THREE.PlaneGeometry(1.06, 0.56)),
       glowMat
     );
     glowPad.rotation.x = -Math.PI / 2;
     glowPad.position.set(0, 0.015, 0.04);
     bookGroup.add(glowPad);
 
-    // Simplified proxy hit box for responsive mobile/mouse raycasting
-    const hitGeo = track(disposables, new THREE.BoxGeometry(1.22, 1.58, 0.52));
+    // Simplified proxy hit box for responsive mobile/mouse raycasting (no adjacent overlap!)
+    const hitGeo = track(disposables, new THREE.BoxGeometry(1.06, 1.56, 0.52));
     const hitMesh = new THREE.Mesh(hitGeo, invisibleHitMat);
     hitMesh.position.set(0, 0.74, 0.06);
     hitMesh.layers.set(1);
@@ -1021,6 +1081,8 @@ export function buildLibraryScene(
       hitMesh,
       hoverAmount: 0,
       accentMesh: glowPad,
+      frontCoverPivot,
+      innerGlowMat,
     };
     hitMesh.userData.meta = meta;
     interactives.push(meta);

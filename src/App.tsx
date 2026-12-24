@@ -9,6 +9,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { BookId, BookshelfStage } from './components/BookshelfStage';
+import { ChroniclesOfWinterScene } from './components/ChroniclesOfWinterScene';
 import { DiaryEntry, DiaryPage } from './components/DiaryPage';
 import { NotebookPageShell, TurningLeafState } from './components/NotebookPageShell';
 import { NotebookTabItem, NotebookTabs } from './components/NotebookTabs';
@@ -29,7 +30,7 @@ import { PAGES_META } from './data/portfolioData';
 import { WORLD_COUNTRIES } from './data/worldTimeData';
 import { auth, db, ensureAnonymousUser, handleFirestoreError, OperationType } from './lib/firebase';
 
-type BookStage = 'shelf' | 'pulling' | 'opening' | 'open';
+type BookStage = 'shelf' | 'pulling' | 'opening' | 'open' | 'returning';
 
 const PORTFOLIO_TOTAL_PAGES = PAGES_META.length;
 const NOTES_PER_PAGE = 4;
@@ -263,6 +264,30 @@ export default function App() {
     },
     [bookStage, clearStageTimers]
   );
+
+  const handlePickWinter = useCallback(() => {
+    if (bookStage !== 'shelf') return;
+    clearStageTimers();
+    setActiveBook('winter');
+    setComposerOpen(false);
+    setTurningLeaf(null);
+    setBookStage('pulling');
+
+    const t = window.setTimeout(() => {
+      setBookStage('open');
+    }, 1050);
+    stageTimersRef.current.push(t);
+  }, [bookStage, clearStageTimers]);
+
+  const handleWinterBlastComplete = useCallback(() => {
+    clearStageTimers();
+    setBookStage('returning');
+  }, [clearStageTimers]);
+
+  const handleReturnComplete = useCallback(() => {
+    clearStageTimers();
+    setBookStage('shelf');
+  }, [clearStageTimers]);
 
   const handlePickScroll = useCallback(
     (scrollIdx: number) => {
@@ -656,19 +681,39 @@ export default function App() {
     }
   };
 
-  if (bookStage === 'shelf' || bookStage === 'pulling') {
+  const isWinterOpen = activeBook === 'winter' && bookStage === 'open';
+  if (
+    bookStage === 'shelf' ||
+    bookStage === 'pulling' ||
+    bookStage === 'returning' ||
+    isWinterOpen
+  ) {
     return (
-      <BookshelfStage
-        pullingBook={bookStage === 'pulling' ? activeBook : null}
-        pullingScrollIndex={
-          bookStage === 'pulling' && activeBook === 'scrolls' ? activeScrollIndex : null
-        }
-        onPickPortfolio={() => handlePickBook('portfolio')}
-        onPickYourWords={() => handlePickBook('your-words')}
-        onPickDiary={() => handlePickBook('diary')}
-        onPickWorldTime={() => handlePickBook('world-time')}
-        onPickScroll={handlePickScroll}
-      />
+      <>
+        <BookshelfStage
+          pullingBook={bookStage === 'pulling' ? activeBook : null}
+          pullingScrollIndex={
+            bookStage === 'pulling' && activeBook === 'scrolls' ? activeScrollIndex : null
+          }
+          returningBook={bookStage === 'returning' ? activeBook : null}
+          paused={isWinterOpen}
+          onPickPortfolio={() => handlePickBook('portfolio')}
+          onPickYourWords={() => handlePickBook('your-words')}
+          onPickWinter={handlePickWinter}
+          onPickDiary={() => handlePickBook('diary')}
+          onPickWorldTime={() => handlePickBook('world-time')}
+          onPickScroll={handlePickScroll}
+          onReturnComplete={handleReturnComplete}
+        />
+        {isWinterOpen && (
+          <div className="fixed inset-0 z-50">
+            <ChroniclesOfWinterScene
+              onBlastComplete={handleWinterBlastComplete}
+              onExitEarly={handleWinterBlastComplete}
+            />
+          </div>
+        )}
+      </>
     );
   }
 
